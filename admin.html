@@ -56,7 +56,7 @@
 <section class="section" id="page-navigation"><div class="panel"><h2>Navigation & Footer</h2><label class="check"><input id="navSearch" type="checkbox" checked> Show search</label><label class="check"><input id="navCategory" type="checkbox" checked> Show category selector</label><label>Footer text</label><input id="footerText"><label>Admin link label</label><input id="adminLinkText" value="Admin"><label>Social media links</label><div class="muted">Paste only the link next to each name and press Save. Empty = not shown on the website.</div><div id="socialPresets"></div><label>Other links (optional, one per line: Icon | Label | URL)</label><textarea id="socialLinksInput" rows="3" placeholder="🌐 | My site | https://example.com"></textarea><div class="toolbar"><button class="primary" id="saveNavigation">Save Navigation & Footer</button></div></div></section>
 <section class="section" id="page-health"><div class="panel"><h2>Channel Health Scan</h2><p class="muted">Tests every link of the chosen channels (active, inactive or both) in this browser with the real player (direct, then Cloudflare proxy, then Render as the last resort). Keep this tab open while it runs. The last result is saved in this browser.</p><div class="toolbar"><select id="scanScope" style="width:auto"><option value="all" selected>Active + inactive channels</option><option value="active">Only active channels</option><option value="inactive">Only inactive channels</option></select><button id="scanAll" class="primary">New scan</button><button id="scanContinue">Continue scan</button><button id="scanRetry">Rescan failed</button><button id="scanStop" class="hidden">Stop scan</button><button id="scanCopy">Copy list</button></div><div id="scanProg" class="status hidden" style="white-space:pre-wrap"></div><div id="scanBody"></div></div></section><section class="section" id="page-notifications"><div class="panel"><h2>Notifications</h2><label>Notification title</label><input id="noticeTitle" placeholder="Live match starting soon"><label>Message</label><textarea id="noticeMessage" rows="3"></textarea><div class="muted">The message runs as moving text (right to left) on the homepage.</div><label>Optional link URL</label><input id="noticeUrl" type="url" placeholder="https://..."><label>Display order</label><input id="noticeOrder" type="number" value="0"><label class="check"><input id="noticeActive" type="checkbox" checked> Publish notification</label><div class="toolbar"><button class="primary" id="saveNotice">Save notification</button><button id="clearNotice">Clear</button></div><div id="noticeList"></div></div></section>
 <section class="section" id="page-playlist"><div class="panel"><h2>Playlist Browser</h2><p class="muted">Load an M3U / M3U8 playlist, test channels one by one, then add the working ones to a category.</p><label>Playlist URL</label><input id="plUrl" placeholder="https://example.com/list.m3u"><div class="toolbar"><button class="primary" id="plLoad">Load playlist</button><label style="margin:0">or choose a file: <input type="file" id="plFile" accept=".m3u,.m3u8,text/plain,audio/x-mpegurl"></label></div><hr><label>Or paste the full playlist text here</label><textarea id="plPaste" rows="8" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Sports&quot;,T Sports&#10;http://example.com/live/1.m3u8&#10;&#10;(You can also paste lines like:  Channel name, http://link  or just links)"></textarea><div class="toolbar"><button class="primary" id="plLoadPaste">Load pasted playlist</button><button type="button" id="plPasteClear">Clear box</button></div><div id="plMsg" class="status hidden"></div><div class="toolbar" id="plAfter"></div></div>
-<div class="panel hidden" id="plPreview"><strong id="plNowName">Choose a channel and press Test</strong><div class="muted" id="plNowInfo" style="word-break:break-all;font-size:12px"></div><video id="plVideo" controls playsinline muted style="width:100%;max-height:230px;background:#000;border-radius:10px;margin-top:8px"></video><div id="plResult" class="status hidden"></div><div id="plNote" class="muted" style="margin-top:8px"></div><label>Channel name (editable)</label><input id="plName"><label>Add into category</label><select id="plCategory"></select><div class="toolbar"><button id="plPrev">◀ Prev</button><button class="primary" id="plAdd">＋ Add to category</button><button id="plNext">Next ▶</button></div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="plAuto" checked> After adding, test the next channel automatically</label></div>
+<div class="panel hidden" id="plPreview"><strong id="plNowName">Choose a channel and press Test</strong><div class="muted" id="plNowInfo" style="word-break:break-all;font-size:12px"></div><video id="plVideo" controls playsinline muted style="width:100%;max-height:230px;background:#000;border-radius:10px;margin-top:8px"></video><div id="plResult" class="status hidden"></div><div id="plNote" class="muted" style="margin-top:8px"></div><label>Channel name (editable)</label><input id="plName"><label>Add into category</label><select id="plCategory"></select><div class="toolbar"><button id="plPrev">◀ Prev</button><button class="primary" id="plAdd">＋ Add to category</button><button id="plNext">Next ▶</button><button id="plAutoFind">⚡ Auto</button></div><div id="plAutoInfo" class="muted" style="margin-top:6px"></div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="plAuto" checked> After adding, test the next channel automatically</label></div>
 <div class="panel hidden" id="plListPanel"><div class="grid"><div><label>Search</label><input id="plSearch" placeholder="Channel or group name"></div><div><label>Group</label><select id="plGroup"></select></div></div><div class="muted" id="plCount" style="margin-top:8px"></div><div id="plList"></div><div class="toolbar"><button id="plMore">Show more</button></div></div></section>
 <section class="section" id="page-system"><div class="panel"><h2>Admin & System</h2><p class="muted">Admin authorization is controlled by the kp_admins table and Row Level Security. Do not place the Supabase service-role key in this website.</p><div class="toolbar"><button id="exportData">Export channels JSON</button><label style="margin:0"><input type="file" id="importData" accept=".json,application/json"></label></div><div class="toolbar"><button id="refreshAll">Refresh data</button></div><div class="panel"><h2>Playlist Import (M3U / M3U8)</h2><p class="muted">Preview first. Existing channel records are not overwritten automatically.</p><input type="file" id="m3uFile" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl"><div id="m3uPreview" class="status hidden"></div><button id="m3uCommit" class="primary" disabled>Confirm import new channels</button></div><div class="panel"><h2>Stream Link Tester</h2><label>Channel name</label><input id="testName" placeholder="Channel name"><label>Test existing channel</label><select id="testExisting"><option value="">Choose a channel (optional)</option></select><label>Stream URL</label><input id="testUrl" placeholder="https://...m3u8"><div class="toolbar"><button id="testStream" class="primary">Test stream</button></div><video id="testVideo" controls playsinline style="width:100%;max-height:260px;background:#000"></video><div id="testResult" class="status hidden"></div></div><div class="panel"><h2>Visitor Analytics</h2><p class="muted">Requires the supplied SQL migration. Counts are approximate; browser storage identifies returning visitors.</p><div class="stats"><div class="stat"><span class="muted">Today events</span><b id="analyticsToday">—</b></div><div class="stat"><span class="muted">Total events</span><b id="analyticsTotal">—</b></div><div class="stat"><span class="muted">Unique visitors</span><b id="analyticsUnique">—</b></div></div><button id="loadAnalytics">Refresh analytics</button></div><div id="systemMsg" class="status hidden"></div></div></section>
 </main></div>
@@ -792,6 +792,7 @@ function plRenderList(){
 }
 function plSelect(i,opt={}){
  const x=plFiltered[i];if(!x)return;
+ if(opt.test!==false&&typeof plAutoRun!=='undefined'&&plAutoRun)plAutoStop('');
  plIndex=i;if(i>=plShown)plShown=i+1;
  $('plNowName').textContent=x.name;$('plNowInfo').textContent=(x.group||'No group')+' \u00b7 '+x.url;$('plName').value=x.name;
  plUpdateNote();plRenderList();
@@ -851,6 +852,38 @@ $('plName').addEventListener('input',plUpdateNote);$('plCategory').addEventListe
 $('plMore').onclick=()=>{plShown+=40;plRenderList()};
 $('plPrev').onclick=()=>{if(plIndex>0)plSelect(plIndex-1,{test:true})};
 $('plNext').onclick=()=>{if(plIndex<plFiltered.length-1)plSelect(plIndex+1,{test:true})};
+/* Auto find: keeps testing the next channels until one works, then stops */
+let plAutoRun=false;
+function plAutoStop(text){
+ plAutoRun=false;const v=$('plVideo');
+ if(v.__tok){v.__tok.cancelled=true;try{if(v.__tok.cancel)v.__tok.cancel()}catch(_e){}}
+ const b=$('plAutoFind');b.textContent='⚡ Auto';b.classList.remove('danger');
+ if(text!==undefined)$('plAutoInfo').textContent=text;
+}
+$('plAutoFind').onclick=async()=>{
+ if(plAutoRun){plAutoStop('Auto stopped.');return}
+ if(!plFiltered.length){$('plAutoInfo').textContent='Load a playlist first.';return}
+ plAutoRun=true;const b=$('plAutoFind');b.textContent='⏹ Stop auto';
+ let tested=0,skipped=0,i=plIndex+1;
+ while(plAutoRun&&i<plFiltered.length){
+  const x=plFiltered[i];
+  if(!plPlayable(x)||plHasUrl(x.url)){skipped++;i++;continue}
+  plSelect(i,{test:false});
+  $('plAutoInfo').textContent='Auto: testing #'+(i+1)+' of '+plFiltered.length+' · tested '+tested+' · skipped '+skipped+' (already added / not playable)';
+  const r=await runStreamTest(x.url,$('plVideo'),$('plResult'),false);
+  if(!plAutoRun||(r&&r.cancelled))return;
+  tested++;
+  if(r&&r.ok){
+   const st=plStatus(x,$('plName').value.trim()||x.name);
+   plAutoStop('✅ Working channel found: "'+x.name+'" (tested '+tested+', skipped '+skipped+'). '+(st&&st.type==='name'?'💡 Suggestion: "'+st.channel.name+'" already exists — press "Add as stream link" to add this link to it.':'💡 Suggestion: this channel is not in your list — press "Add to category" to add it.'));
+   $('plAdd').scrollIntoView({behavior:'smooth',block:'center'});
+   return;
+  }
+  i++;
+ }
+ if(plAutoRun)plAutoStop('Reached the end of the list. Tested '+tested+', skipped '+skipped+' — no more working channels found in this view.');
+};
+['plPrev','plNext'].forEach(id=>{const el=$(id),f=el.onclick;el.onclick=function(){if(plAutoRun)plAutoStop('');return f.apply(this,arguments)}});
 $('plAdd').onclick=async()=>{
  const x=plFiltered[plIndex];if(!x)return;
  const ok=await plInsert(x,$('plName').value.trim()||x.name,$('plCategory').value);
