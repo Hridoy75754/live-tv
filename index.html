@@ -1591,7 +1591,7 @@ init();
  var SEL='button,a[href],input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"])';
  function shown(el){if(el.disabled||el.hidden)return false;var r=el.getBoundingClientRect();if(r.width<2||r.height<2)return false;var cs=getComputedStyle(el);return cs.visibility!=='hidden'&&cs.display!=='none'&&cs.pointerEvents!=='none'}
  function topModal(){
-  var c=[].slice.call(document.querySelectorAll('.kp-age-gate,[role=dialog][aria-modal=true],.kp-ad-wrap,.category-modal-backdrop'));
+  var c=[].slice.call(document.querySelectorAll('.kp-age-gate,[role=dialog][aria-modal=true],.kp-ad-wrap,.kp-ad-gate,.category-modal-backdrop'));
   for(var i=c.length-1;i>=0;i--){var el=c[i];if(!el.hidden&&el.getBoundingClientRect().width>0)return el}
   return null;
  }
@@ -1634,6 +1634,61 @@ init();
   if(m){var c=m.querySelector('#categoryModalClose,.kp-age-no,[aria-label^=Close],.kp-ad-skip:not([disabled])');if(c){c.click();return true}}
   return false;
  }
+ function stageEl(){return document.getElementById('videoStage')}
+ function showTools(){var st=stageEl();if(st)st.classList.remove('controls-hidden')}
+ var idleT=null;
+ function armIdle(){clearTimeout(idleT);if(!fsEl())return;idleT=setTimeout(function(){var st=stageEl();if(!fsEl()||!st)return;var ae=document.activeElement;if(ae&&st.contains(ae)&&ae!==st){try{ae.blur()}catch(e){}}st.classList.add('controls-hidden')},5000)}
+ /* On-screen channel banner (number + name) */
+ var css=document.createElement('style');css.textContent='.kp-osd{position:absolute;top:4%;left:4%;z-index:60;max-width:80%;padding:10px 20px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;font:700 26px/1.3 Arial,sans-serif;pointer-events:none;opacity:0;transition:opacity .25s}.kp-osd.on{opacity:1}.kp-osd b{color:#e50914;margin-right:12px}.kp-osd small{display:block;font:400 15px Arial;opacity:.8}';document.head.appendChild(css);
+ var osd=document.createElement('div');osd.className='kp-osd';osd.setAttribute('aria-hidden','true');var osdT=null;
+ function osdShow(html,ms){var st=stageEl();if(!st)return;if(osd.parentNode!==st)st.appendChild(osd);osd.innerHTML=html;osd.classList.add('on');clearTimeout(osdT);osdT=setTimeout(function(){osd.classList.remove('on')},ms||3000)}
+ function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function labelOf(c){return (c.getAttribute('aria-label')||'').replace(/^Play /,'')}
+ function uniq(){var seen={},arr=[];[].slice.call(document.querySelectorAll('.channel-card')).forEach(function(c){var n=labelOf(c);if(n&&!seen[n]){seen[n]=1;arr.push(n)}});return arr}
+ function cardByLabel(n){var all=[].slice.call(document.querySelectorAll('.channel-card')).filter(function(c){return labelOf(c)===n});return all.filter(function(c){return c.getClientRects().length>0})[0]||all[0]||null}
+ document.addEventListener('click',function(e){
+  var c=e.target.closest&&e.target.closest('.channel-card');if(!c)return;
+  var n=labelOf(c),i=uniq().indexOf(n)+1;osdShow('<b>'+(i||'')+'</b>'+esc(n)+'<small>LIVE</small>',3500);
+ },true);
+ /* Remember the last channel that really played */
+ var vid=document.getElementById('video');
+ if(vid)vid.addEventListener('playing',function(){var a=document.querySelector('.channel-card.active');if(a){try{localStorage.setItem('kp-tv-last',labelOf(a))}catch(e){}}});
+ /* Number keys: type a channel number to jump to it */
+ var numBuf='',numT=null;
+ function numGo(){
+  clearTimeout(numT);var n=parseInt(numBuf,10);numBuf='';var list=uniq();
+  if(n>=1&&n<=list.length){var c=cardByLabel(list[n-1]);if(c)c.click()}
+  else osdShow('<b>'+(n||'')+'</b>No such channel',2000);
+ }
+ function numKey(d){
+  numBuf+=d;if(numBuf.length>4)numBuf=numBuf.slice(-4);
+  osdShow('<b>'+numBuf+'</b>Channel number<small>OK = go</small>',2500);
+  clearTimeout(numT);numT=setTimeout(numGo,1800);
+ }
+ document.addEventListener('keydown',function(e){
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  var k=e.key,code=e.keyCode,el=document.activeElement;
+  armIdle();
+  if(typing(el))return;
+  var v=document.getElementById('video'),pp=document.getElementById('playPause');
+  // Media keys
+  if(k==='MediaPlayPause'||code===179){if(pp)pp.click();e.preventDefault();return}
+  if(k==='MediaPlay'||code===415){if(pp&&v&&v.paused)pp.click();e.preventDefault();return}
+  if(k==='MediaPause'||code===19){if(pp&&v&&!v.paused)pp.click();e.preventDefault();return}
+  if(k==='MediaStop'||code===413){var sb=document.getElementById('stopBtn');if(sb)sb.click();e.preventDefault();return}
+  if(k==='MediaTrackNext'||k==='MediaFastForward'||code===417||code===176){if(zap(1))e.preventDefault();return}
+  if(k==='MediaTrackPrevious'||k==='MediaRewind'||code===412||code===177){if(zap(-1))e.preventDefault();return}
+  // Number keys
+  if(/^[0-9]$/.test(k)&&!topModal()){numKey(k);e.preventDefault();return}
+  // OK pressed while the player controls are hidden in fullscreen: bring them back
+  if((k==='Enter'||code===13)&&fsEl()){
+   var st=stageEl();
+   if(numBuf){numGo();e.preventDefault();return}
+   if(st&&st.classList.contains('controls-hidden')||(st&&!st.contains(el))){showTools();if(pp)pp.focus();e.preventDefault()}
+   return;
+  }
+  if((k==='Enter'||code===13)&&numBuf){numGo();e.preventDefault()}
+ },true);
  function typing(el){return el&&((el.tagName==='INPUT'&&/^(text|search|email|url|tel|password|number)$/i.test(el.type||'text'))||el.tagName==='TEXTAREA')}
  document.addEventListener('keydown',function(e){
   if(e.altKey||e.ctrlKey||e.metaKey)return;
@@ -1654,11 +1709,25 @@ init();
   // Fullscreen: Up/Down changes channel; Left/Right reaches the player controls
   if(fsEl()&&!(tools&&tools.contains(el))){
    if(dir==='u'||dir==='d'){if(zap(dir==='d'?1:-1)){e.preventDefault()}return}
-   var first=document.getElementById('playPause');if(first){first.focus();e.preventDefault()}return;
+   var first=document.getElementById('playPause');if(first){showTools();first.focus();e.preventDefault()}return;
   }
   if(fsEl()&&tools&&tools.contains(el)&&dir==='u'){var st=document.getElementById('stageTapToggle');if(st){st.focus();e.preventDefault();return}}
   if(move(dir))e.preventDefault();
  },true);
+ /* Reopen the last watched channel when the app starts */
+ (function(){
+  var last='';try{last=localStorage.getItem('kp-tv-last')||''}catch(e){}
+  if(!last)return;var t=0,touched=false;
+  document.addEventListener('keydown',function(){touched=true},true);
+  var iv2=setInterval(function(){
+   t++;if(touched||t>40){clearInterval(iv2);return}
+   var c=cardByLabel(last);if(!c)return;
+   clearInterval(iv2);
+   if(c.classList.contains('active'))return;
+   c.click();
+   setTimeout(function(){var g=document.querySelector('.kp-age-gate');if(g){var no=g.querySelector('.kp-age-no');if(no)no.click();try{localStorage.removeItem('kp-tv-last')}catch(e){}}},500);
+  },400);
+ })();
  // Start with the first channel selected so the remote works immediately
  var tries=0,iv=setInterval(function(){
   tries++;var ae=document.activeElement;
