@@ -643,6 +643,22 @@ function adultForget(){adultOkMem=false}
 const KP_ADULT_AD={enabled:false,seconds:5,cooldownMinutes:10,html:''};
 // FUTURE EARNINGS: set enabled:true and paste your ad network code (script or iframe) inside html.
 // While enabled, viewers see the ad once (then every cooldownMinutes) before an adult channel starts.
+/* Popunder ad (Adsterra): loaded only when someone plays an adult-zone channel (after the 18+ check),
+   at most once every `hours` hours per browser, and never in TV/remote mode. Set enabled:false to switch it off. */
+const KP_POPUNDER={enabled:true,hours:2,src:'https://abscloud.org/1/af17f207d906cb0669a907134ea2e1fc'};
+let kpPopLoaded=false;
+function kpPopunder(){
+ try{
+  if(!KP_POPUNDER.enabled||!KP_POPUNDER.src||kpPopLoaded)return;
+  if(document.documentElement.classList.contains('kp-tv'))return;
+  const last=Number(localStorage.getItem('kp-popunder-last'));
+  if(last&&Date.now()-last<KP_POPUNDER.hours*3600000)return;
+  localStorage.setItem('kp-popunder-last',String(Date.now()));
+  kpPopLoaded=true;
+  const sc=document.createElement('script');sc.src=KP_POPUNDER.src;sc.async=true;sc.setAttribute('data-cfasync','false');
+  document.body.appendChild(sc);
+ }catch(_e){}
+}
 let kpAdBypass=false,kpAdOpen=false;
 function kpAdDue(){try{const t=Number(localStorage.getItem('kp-adult-ad-last'));return !t||Date.now()-t>=KP_ADULT_AD.cooldownMinutes*60000}catch(_e){return true}}
 function kpShowAdultAd(done){
@@ -730,6 +746,7 @@ let playbackToken=0,activeSourceFail=null,stallTimer=null;
 function clearPlaybackTimers(){clearTimeout(stallTimer);if(activeSourceFail){activeSourceFail=null}}
 function play(channel,start=0){
  if(isAdultChannel(channel)&&!adultAllowed()){if(autoMutedStart){autoMutedStart=false;return}showAdultGate(ok=>{if(ok){play(channel,start)}});return}
+ if(isAdultChannel(channel)&&!autoMutedStart)kpPopunder();
  if(KP_ADULT_AD.enabled&&isAdultChannel(channel)&&!autoMutedStart&&!kpAdBypass&&kpAdDue()){kpShowAdultAd(()=>{kpAdBypass=true;try{play(channel,start)}finally{kpAdBypass=false}});return}
  clearPlaybackTimers();stop();playbackToken++;lastChannel=channel;try{channel.__retriedAll=false}catch(_e){}activeId=channel.id;sourceIndex=start;attempted=new Set();failedIndices=new Set();
  let savedVol=Number(localStorage.getItem('kp-player-volume'));const savedMute=localStorage.getItem('kp-player-muted')==='1';if(Number.isFinite(savedVol)&&savedVol<0.65){savedVol=1;try{localStorage.setItem('kp-player-volume','1')}catch{}}video.volume=Number.isFinite(savedVol)?Math.max(0,Math.min(1,savedVol)):Math.max(0,Math.min(1,Number(siteSettings.player?.volume??1)));const wasAuto=autoMutedStart;video.muted=false;autoMutedStart=false;
