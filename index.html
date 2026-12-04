@@ -289,6 +289,8 @@ body.kp-noscroll{overflow:hidden}
 .kp-age-no{width:100%;margin-top:10px;padding:12px;border-radius:14px;border:1px solid #ffffff2e;background:transparent;color:#ddd;font:inherit;font-size:14px;cursor:pointer}
 .kp-age-card small{display:block;margin-top:12px;color:#9a9094;font-size:11.5px}
 .kp-zad-note{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:#ffb02e1a;border:1px solid #ffb02e55;color:#ffe2a8;font-size:13px;line-height:1.45;text-align:left}.kp-zad-note b{display:block;color:#fff;font-size:14px;margin-bottom:2px}.kp-zad-note span{display:block}
+.kp-zad-pill{position:fixed;top:10px;right:10px;z-index:100001;padding:7px 13px;border-radius:99px;background:#000c;border:1px solid #ffffff40;color:#fff;font:800 15px/1 Arial,sans-serif;letter-spacing:.3px;pointer-events:none;box-shadow:0 4px 18px #0008}
+.kp-zad-open{width:100%;margin:6px 0 4px;padding:12px;border:0;border-radius:12px;background:linear-gradient(135deg,#ffb02e,#ff7a00);color:#1b1000;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .kp-zad-slot{min-height:20px;margin:12px 0;overflow:hidden;border-radius:10px}
 .kp-zad-bar{height:10px;margin:14px 0 8px;border-radius:99px;background:#ffffff1c;overflow:hidden}.kp-zad-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff3b5c,#ffb02e);transition:width .25s linear}
 .kp-zad-count{margin-bottom:12px;font-size:20px;font-weight:800;color:#fff;min-height:26px}
@@ -653,7 +655,7 @@ const KP_ADULT_AD={enabled:false,seconds:5,cooldownMinutes:10,html:''};
    - The popunder script below is loaded when the 18+ notice appears and fires on the visitor's click.
    - `html` (optional): paste an in-page Banner / Native Banner code to show it inside the countdown screen.
    Set enabled:false to switch the whole thing off. */
-const KP_ZONE_AD={enabled:true,seconds:15,unlockHours:2,html:'',popSrc:'https://abscloud.org/1/af17f207d906cb0669a907134ea2e1fc'};
+const KP_ZONE_AD={enabled:true,seconds:10,unlockHours:2,html:'',popSrc:'https://abscloud.org/1/af17f207d906cb0669a907134ea2e1fc'};
 let kpPopLoaded=false;
 function kpZoneAdNeeded(){
  try{
@@ -689,26 +691,28 @@ let adultGateOpen=false;
 function showAdultGate(cb){
  if(adultGateOpen)return;adultGateOpen=true;
  const need=kpZoneAdNeeded(),secs=Math.max(5,Number(KP_ZONE_AD.seconds)||15);
- if(need)kpLoadPopScript();
  const adNote=need?'<div class="kp-zad-note"><b>⏱ '+secs+' সেকেন্ডের অ্যাড দেখতে হবে</b><span>Watch a '+secs+'-second ad to open this zone — then no ads for '+(Number(KP_ZONE_AD.unlockHours)||2)+' hours.</span></div>':'';
  const yesLabel=need?'Yes, I am 18+ — Watch ad ('+secs+'s)':'Yes, I am 18+ — Enter';
  const wrap=document.createElement('div');wrap.className='kp-age-gate';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-labelledby','kpAgeTitle');
  wrap.innerHTML='<div class="kp-age-card"><div class="kp-age-badge">18+</div><h2 id="kpAgeTitle">Adults Only Zone</h2><p class="kp-age-bn">\u098f\u0987 \u09ac\u09bf\u09ad\u09be\u0997\u09c7 \u09b6\u09c1\u09a7\u09c1\u09ae\u09be\u09a4\u09cd\u09b0 \u09e7\u09ee \u09ac\u099b\u09b0 \u09ac\u09be \u09a4\u09be\u09b0 \u09ac\u09c7\u09b6\u09bf \u09ac\u09af\u09bc\u09b8\u09c0\u09a6\u09c7\u09b0 \u099c\u09a8\u09cd\u09af \u09aa\u09cd\u09b0\u09be\u09aa\u09cd\u09a4\u09ac\u09af\u09bc\u09b8\u09cd\u0995 \u0995\u09a8\u099f\u09c7\u09a8\u09cd\u099f \u09b0\u09af\u09bc\u09c7\u099b\u09c7\u0964</p><p>This section contains adult content intended strictly for viewers aged <b>18 or older</b>. Please confirm before you continue.</p><ul class="kp-age-points"><li>I am 18 years of age or older.</li><li>Viewing adult content is legal where I live.</li><li>I understand this content may be explicit.</li></ul>'+adNote+'<button type="button" class="kp-age-yes">'+yesLabel+'</button><button type="button" class="kp-age-no">No, take me back</button><small>You will be asked again every time you enter this zone.</small></div>';
  document.body.appendChild(wrap);document.body.classList.add('kp-noscroll');
  const yes=wrap.querySelector('.kp-age-yes'),no=wrap.querySelector('.kp-age-no');
- const close=ok=>{document.removeEventListener('keydown',onKey,true);wrap.remove();document.body.classList.remove('kp-noscroll');adultGateOpen=false;if(ok){adultRemember()}try{cb&&cb(ok)}catch(_e){}};
+ const close=ok=>{document.removeEventListener('keydown',onKey,true);document.querySelectorAll('.kp-zad-pill').forEach(x=>x.remove());wrap.remove();document.body.classList.remove('kp-noscroll');adultGateOpen=false;if(ok){adultRemember()}try{cb&&cb(ok)}catch(_e){}};
  const onKey=e=>{if(e.key==='Escape'){e.preventDefault();close(false)}};
  document.addEventListener('keydown',onKey,true);
  const startAd=()=>{
+  kpLoadPopScript();
   const card=wrap.querySelector('.kp-age-card');
   let prog=0;try{prog=Math.max(0,Math.min(secs,Number(localStorage.getItem('kp-zone-ad-progress'))||0))}catch(_e){}
-  card.innerHTML='<div class="kp-age-badge">⏱</div><h2>Ad in progress</h2><p class="kp-age-bn">অ্যাড শেষ হওয়া পর্যন্ত এই পাতায় থাকুন।</p><div class="kp-zad-slot"></div><div class="kp-zad-bar"><i></i></div><div class="kp-zad-count"></div><button type="button" class="kp-age-no">Cancel</button><small>The timer runs only while this page is open and visible. Leaving and coming back keeps your progress.</small>';
+  card.innerHTML='<div class="kp-age-badge">⏱</div><h2>Ad in progress</h2><p class="kp-age-bn">অ্যাড শেষ হওয়া পর্যন্ত এই পাতায় থাকুন।</p><div class="kp-zad-slot"></div><button type="button" class="kp-zad-open">▶ Tap to open the ad</button><div class="kp-zad-bar"><i></i></div><div class="kp-zad-count"></div><button type="button" class="kp-age-no">Cancel</button><small>The timer runs only while this page is open and visible. Leaving and coming back keeps your progress.</small>';
   const slot=card.querySelector('.kp-zad-slot');
   if(KP_ZONE_AD.html){try{slot.appendChild(document.createRange().createContextualFragment(KP_ZONE_AD.html))}catch(_e){}}else{slot.remove()}
   const bar=card.querySelector('.kp-zad-bar i'),cnt=card.querySelector('.kp-zad-count');
-  card.querySelector('.kp-age-no').addEventListener('click',()=>{clearInterval(iv);close(false)});
+  const pill=document.createElement('div');pill.className='kp-zad-pill';document.body.appendChild(pill);
+  card.querySelector('.kp-zad-open').addEventListener('click',e=>{e.currentTarget.textContent='✓ Ad opened — come back here to finish the timer'});
+  card.querySelector('.kp-age-no').addEventListener('click',()=>{clearInterval(iv);pill.remove();close(false)});
   let last=Date.now(),done=false;
-  const draw=()=>{bar.style.width=Math.min(100,prog/secs*100)+'%';cnt.textContent=(document.visibilityState==='visible')?Math.max(0,Math.ceil(secs-prog))+' s':'Paused — come back to this tab to continue'};
+  const draw=()=>{pill.textContent='⏱ '+Math.min(secs,Math.floor(prog))+' / '+secs+' s';bar.style.width=Math.min(100,prog/secs*100)+'%';cnt.textContent=(document.visibilityState==='visible')?Math.max(0,Math.ceil(secs-prog))+' s':'Paused — come back to this tab to continue'};
   draw();
   const iv=setInterval(()=>{
    const now=Date.now(),dt=Math.min(0.6,(now-last)/1000);last=now;
@@ -717,7 +721,7 @@ function showAdultGate(cb){
    if(prog>=secs&&!done){
     done=true;clearInterval(iv);cnt.textContent='✓ Done';
     try{localStorage.setItem('kp-zone-ad-until',String(Date.now()+(Number(KP_ZONE_AD.unlockHours)||2)*3600000));localStorage.removeItem('kp-zone-ad-progress')}catch(_e){}
-    setTimeout(()=>close(true),500);
+    setTimeout(()=>{pill.remove();close(true)},500);
    }
   },250);
  };
@@ -1372,10 +1376,10 @@ function renderNotifications(){const n=notificationItems.find(x=>x.is_active);co
 // Running text: the message starts at the right edge and moves to the left at a steady, readable speed.
 function kpMarqueeFit(){const wrap=$('noticeMarquee'),track=$('noticeTrack'),bar=$('notificationBar');if(!wrap||!track||!bar||bar.hidden||wrap.hidden)return;track.style.animation='none';const distance=track.scrollWidth;track.style.animationDuration=Math.max(10,distance/75).toFixed(1)+'s';void track.offsetWidth;track.style.animation=''; track.style.animationDuration=Math.max(10,distance/75).toFixed(1)+'s'}
 let kpMarqueeTimer=null;window.addEventListener('resize',()=>{clearTimeout(kpMarqueeTimer);kpMarqueeTimer=setTimeout(kpMarqueeFit,200)});
-const PREMIUM_THEMES=['netflix-dark','neon-cinema','sports-arena','premium-light','glass-edition','luxury-gold','cyberpunk-neon','minimal-clean','bollywood-cinema','newsroom-pro','retro-tv','ocean-blue','midnight-purple','emerald-luxe','crimson-premium','cinema-noir','royal-violet'];
+const PREMIUM_THEMES=['netflix-dark','neon-cinema','sports-arena','glass-edition','luxury-gold','cyberpunk-neon','minimal-clean','bollywood-cinema','newsroom-pro','retro-tv','ocean-blue','midnight-purple','emerald-luxe','crimson-premium','cinema-noir','royal-violet'];
 function pickTheme(settings){
  const d=settings.design||{};
- if(d.theme_mode==='manual')return (d.theme_template&&d.theme_template!=='arctic-glass')?d.theme_template:'netflix-dark';
+ if(d.theme_mode==='manual')return (d.theme_template&&d.theme_template!=='arctic-glass'&&d.theme_template!=='premium-light')?d.theme_template:'netflix-dark';
  const pool=PREMIUM_THEMES.filter(x=>x.trim());
  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
  try{
