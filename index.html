@@ -261,6 +261,7 @@ body.category-modal-open{overflow:hidden}
 /* Category tabs under the player: desktop shows as many as fit, extra ones go under "More" */
 @media(min-width:601px){body .category-tabs{justify-content:flex-start!important;flex-wrap:nowrap!important;overflow:hidden!important;gap:10px!important}body .category-tabs .category-tab{flex:0 0 auto!important;min-width:auto!important;padding:10px 20px!important;font-size:14px!important;overflow:visible!important;text-overflow:clip!important}}
 </style>
+<style id="kp-stage-min">.video-stage:not(.kp-floating){min-height:180px}</style>
 <style id="kp-float-player">
 .video-stage.kp-floating{position:fixed!important;z-index:1500;right:12px;bottom:12px;left:auto;top:auto;height:auto!important;max-height:none!important;aspect-ratio:16/9;border-radius:12px;border:1px solid #ffffff30;box-shadow:0 14px 44px #000d;transition:width .18s ease}
 @media(max-width:600px){.video-stage.kp-floating{right:8px;bottom:calc(68px + env(safe-area-inset-bottom))}}
@@ -372,6 +373,7 @@ body.kp-has-hero .player-section{padding-top:14px}
 @media(min-width:601px){body.kp-has-hero .kp-notification-bar{width:calc(100% - 6.4%)}}
 @media(max-width:600px){.kp-hero{margin-top:80px}.kp-hero-frame{aspect-ratio:16/10;border-radius:18px}.kp-hero-body{max-width:94%;padding-bottom:34px}.kp-hero-title{font-size:clamp(22px,7vw,32px)}}
 /* ---- Install-as-app button (footer; appears only when the browser offers installation) ---- */
+.nav-install{white-space:nowrap;flex:none;background:var(--red,#e50914)!important;border-color:transparent!important;color:#fff!important;padding:7px 14px;font-size:13px}.nav-install .nil-s{display:none}@media(max-width:600px){.nav-install{padding:6px 10px;font-size:12px}.nav-install .nil-l{display:none}.nav-install .nil-s{display:inline}}
 .kp-install-btn{border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:700;padding:5px 12px;cursor:pointer}
 .kp-install-btn[hidden]{display:none}
 .kp-install-btn:hover{color:#fff}
@@ -429,6 +431,7 @@ html[data-theme="netflix-dark"] .category-modal-option[aria-checked="true"] .cat
     <div class="nav-spacer"></div>
     <label class="search-wrap" aria-label="Search channels"><span class="search-icon">⌕</span><input id="search" type="search" placeholder="Search channels…" autocomplete="off"></label>
     <button class="nav-select category-open-trigger" id="categoryOpenTrigger" type="button" aria-haspopup="dialog" aria-controls="categoryModal">All categories <span aria-hidden="true">⌄</span></button><select class="nav-select" id="category" aria-label="Filter by category" hidden><option value="">All categories</option></select>
+    <button type="button" class="kp-install-btn nav-install" id="kpInstallBtn" hidden>📲 <span class="nil-l">Install App</span><span class="nil-s">App</span></button>
   </nav>
 </header>
 <section id="heroBanner" class="kp-hero" aria-label="Featured events" aria-roledescription="carousel" hidden>
@@ -485,7 +488,7 @@ html[data-theme="netflix-dark"] .category-modal-option[aria-checked="true"] .cat
   </section>
 </div>
 <nav class="mobile-dock" aria-label="Quick navigation"><button type="button" class="dock-item active" data-dock="home"><span>⌂</span><small>Home</small></button><button type="button" class="dock-item" data-dock="live"><span>▣</span><small>Live TV</small></button><button type="button" class="dock-item" data-dock="search"><span>⌕</span><small>Search</small></button><button type="button" class="dock-item" data-dock="favorites"><span>♡</span><small>Favorites</small></button><button type="button" class="dock-item" data-dock="categories"><span>☷</span><small>Categories</small></button></nav>
-<footer class="site-footer"><div class="footer-inner"><span id="footerCopyright">© KP Live TV · Your world, in one place.</span><span id="socialLinks" class="social-links"></span><span><a href="./admin.html" style="color:inherit;text-decoration:none">Admin</a></span><span><button type="button" class="kp-install-btn" id="kpInstallBtn" hidden>📲 Install App</button></span><span>Playback depends on stream availability and provider restrictions. Use only streams you are authorized to access or distribute.</span></div></footer>
+<footer class="site-footer"><div class="footer-inner"><span id="footerCopyright">© KP Live TV · Your world, in one place.</span><span id="socialLinks" class="social-links"></span><span><a href="./admin.html" style="color:inherit;text-decoration:none">Admin</a></span><span>Playback depends on stream availability and provider restrictions. Use only streams you are authorized to access or distribute.</span></div></footer>
 
 
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://nsmcswuqtmqverfgthhf.supabase.co" crossorigin><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -914,6 +917,11 @@ function kpDockStage(){
 }
 function revealPlayer(){
  // Instead of jumping to the top, keep the viewer where they are and float the player over the page.
+ if(document.documentElement.classList.contains('kp-tv')){ // remote-control mode: never shrink the player into a corner, bring it into view instead
+  if(kpFloating)kpDockStage();
+  try{$('playerPanel').scrollIntoView({block:'start'})}catch(_e){}
+  return;
+ }
  if(kpFloating){kpUpdateFloatTitle();return}
  const r=$('playerPanel').getBoundingClientRect(),vh=window.innerHeight;
  const visible=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
@@ -1488,9 +1496,27 @@ function kpApplyPwaBrand(title,iconUrl){
 }
 try{const pb=JSON.parse(localStorage.getItem(PWA_BRAND_CACHE)||'null');if(pb)kpApplyPwaBrand(pb.title,pb.icon)}catch(_e){}
 let kpInstallEvent=null;
-window.addEventListener('beforeinstallprompt',e=>{kpInstallEvent=e;const b=$('kpInstallBtn');if(b)b.hidden=false});
-window.addEventListener('appinstalled',()=>{kpInstallEvent=null;const b=$('kpInstallBtn');if(b)b.hidden=true});
-(()=>{const b=$('kpInstallBtn');if(b)b.addEventListener('click',async()=>{if(!kpInstallEvent)return;try{kpInstallEvent.prompt();await kpInstallEvent.userChoice}catch(_e){}kpInstallEvent=null;b.hidden=true})})();
+/* Install / download button: shown only to visitors who have not installed the app yet.
+   Optional: put your APK link here to also offer a download on Android devices where browser install is not offered. */
+const KP_APK_URL='';
+function kpIsInstalled(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||(window.matchMedia&&matchMedia('(display-mode: fullscreen)').matches)||navigator.standalone===true||localStorage.getItem('kp-app-installed')==='1'}catch(_e){return false}}
+function kpUpdateInstallBtn(){
+ const b=$('kpInstallBtn');if(!b)return;
+ if(kpIsInstalled()){b.hidden=true;return}
+ const android=/Android/i.test(navigator.userAgent);
+ b.hidden=!(kpInstallEvent||(KP_APK_URL&&android));
+ b.innerHTML=(kpInstallEvent?'📲 ':'⬇ ')+'<span class="nil-l">'+(kpInstallEvent?'Install App':'Download App')+'</span><span class="nil-s">App</span>';
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();kpInstallEvent=e;try{localStorage.removeItem('kp-app-installed')}catch(_e){}kpUpdateInstallBtn()});
+window.addEventListener('appinstalled',()=>{kpInstallEvent=null;try{localStorage.setItem('kp-app-installed','1')}catch(_e){}kpUpdateInstallBtn()});
+try{matchMedia('(display-mode: standalone)').addEventListener('change',kpUpdateInstallBtn)}catch(_e){}
+(()=>{const b=$('kpInstallBtn');if(!b)return;
+ b.addEventListener('click',async()=>{
+  if(kpInstallEvent){const ev=kpInstallEvent;kpInstallEvent=null;try{ev.prompt();const c=await ev.userChoice;if(c&&c.outcome==='accepted'){try{localStorage.setItem('kp-app-installed','1')}catch(_e){}}}catch(_e){}kpUpdateInstallBtn();return}
+  if(KP_APK_URL)window.open(KP_APK_URL,'_blank','noopener');
+ });
+ kpUpdateInstallBtn();
+})();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})})}
 function kpHiddenFilter(list){
  const hidden=new Set((managedCategories||[]).filter(c=>c&&c.name&&c.is_active===false).map(c=>String(c.name).trim().toLowerCase()));
