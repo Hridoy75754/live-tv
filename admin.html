@@ -17,6 +17,11 @@
 .side .navbtn .ni{font-size:19px;line-height:1;margin-right:0}
 .side .navbtn.active{background:#352124;border-color:#ef4444}
 }
+.drag-handle{cursor:grab;font-size:18px;padding:0 8px;user-select:none;opacity:.8}
+.drag-row.dragging{opacity:.45}.drag-row.drop-target{outline:2px dashed var(--accent);outline-offset:-2px}
+.cat-row-drag{touch-action:none}
+.bulk-box label.rad{display:flex;gap:8px;align-items:flex-start;margin:6px 0;cursor:pointer}
+.bulk-box .big{font-size:15px;padding:12px 18px}
 </style></head><body>
 <section id="login" style="max-width:420px;margin:10vh auto;padding:20px"><div class="panel"><div class="brand">KP LIVE TV</div><h1>Admin Login</h1><p class="muted">Sign in with your authorized administrator account.</p><label>Email</label><input id="email" type="email" autocomplete="username"><label>Password</label><input id="password" type="password" autocomplete="current-password"><div class="toolbar"><button class="primary" id="loginBtn">Sign in</button></div><div id="loginMsg" class="status hidden"></div></div></section>
 <div id="app" class="layout hidden"><aside class="side"><button type="button" id="menuBar" class="menubar"><span>☰ Menu</span><b id="menuCur">Dashboard</b><span id="menuArrow">▾</span></button><div class="brand">KP LIVE TV</div><div class="navgroup">OVERVIEW</div><button class="navbtn active" data-page="dashboard">▦ Dashboard</button><div class="navgroup">CONTENT MANAGEMENT</div><button class="navbtn" data-page="homepage">⌂ Homepage Settings</button><button class="navbtn" data-page="channels">↕ Channel Manager Order</button><button class="navbtn" data-page="channel-edit">✎ Channel Edit</button><button class="navbtn" data-page="playlist">☰ Playlist Browser</button><button class="navbtn" data-page="branding">◈ Website Logo & Favicon</button><button class="navbtn" data-page="categories">▤ Category Manager</button><button class="navbtn" data-page="events">🏆 Sports Events</button><button class="navbtn" data-page="hero">🖼 Hero Banners</button><button class="navbtn" data-page="health">🩺 Channel Health & Alerts</button><div class="navgroup">PLAYER & APPEARANCE</div><button class="navbtn" data-page="player">▶ Player Settings</button><button class="navbtn" data-page="design">◐ Design & Layout</button><button class="navbtn" data-page="navigation">☷ Navigation & Footer</button><div class="navgroup">SYSTEM</div><button class="navbtn" data-page="notifications">♢ Notifications</button><button class="navbtn" data-page="system">⚙ Admin & System</button><button class="navbtn" id="logout">↪ Log out</button></aside>
@@ -56,6 +61,17 @@
 <section class="section" id="page-navigation"><div class="panel"><h2>Navigation & Footer</h2><label class="check"><input id="navSearch" type="checkbox" checked> Show search</label><label class="check"><input id="navCategory" type="checkbox" checked> Show category selector</label><label>Footer text</label><input id="footerText"><label>Admin link label</label><input id="adminLinkText" value="Admin"><label>Social media links</label><div class="muted">Paste only the link next to each name and press Save. Empty = not shown on the website.</div><div id="socialPresets"></div><label>Other links (optional, one per line: Icon | Label | URL)</label><textarea id="socialLinksInput" rows="3" placeholder="🌐 | My site | https://example.com"></textarea><div class="toolbar"><button class="primary" id="saveNavigation">Save Navigation & Footer</button></div></div></section>
 <section class="section" id="page-health"><div class="panel"><h2>Channel Health Scan</h2><p class="muted">Tests every link of the chosen channels (active, inactive or both) in this browser with the real player (direct, then Cloudflare proxy, then Render as the last resort). Keep this tab open while it runs. The last result is saved in this browser.</p><div class="toolbar"><select id="scanScope" style="width:auto"><option value="all" selected>Active + inactive channels</option><option value="active">Only active channels</option><option value="inactive">Only inactive channels</option></select><button id="scanAll" class="primary">New scan</button><button id="scanContinue">Continue scan</button><button id="scanRetry">Rescan failed</button><button id="scanStop" class="hidden">Stop scan</button><button id="scanCopy">Copy list</button></div><div id="scanProg" class="status hidden" style="white-space:pre-wrap"></div><div id="scanBody"></div></div></section><section class="section" id="page-notifications"><div class="panel"><h2>Notifications</h2><label>Notification title</label><input id="noticeTitle" placeholder="Live match starting soon"><label>Message</label><textarea id="noticeMessage" rows="3"></textarea><div class="muted">The message runs as moving text (right to left) on the homepage.</div><label>Optional link URL</label><input id="noticeUrl" type="url" placeholder="https://..."><label>Display order</label><input id="noticeOrder" type="number" value="0"><label class="check"><input id="noticeActive" type="checkbox" checked> Publish notification</label><div class="toolbar"><button class="primary" id="saveNotice">Save notification</button><button id="clearNotice">Clear</button></div><div id="noticeList"></div></div></section>
 <section class="section" id="page-playlist"><div class="panel"><h2>Playlist Browser</h2><p class="muted">Load an M3U / M3U8 playlist, test channels one by one, then add the working ones to a category.</p><label>Playlist URL</label><input id="plUrl" placeholder="https://example.com/list.m3u"><div class="toolbar"><button class="primary" id="plLoad">Load playlist</button><label style="margin:0">or choose a file: <input type="file" id="plFile" accept=".m3u,.m3u8,text/plain,audio/x-mpegurl"></label></div><hr><label>Or paste the full playlist text here</label><textarea id="plPaste" rows="8" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Sports&quot;,T Sports&#10;http://example.com/live/1.m3u8&#10;&#10;(You can also paste lines like:  Channel name, http://link  or just links)"></textarea><div class="toolbar"><button class="primary" id="plLoadPaste">Load pasted playlist</button><button type="button" id="plPasteClear">Clear box</button></div><div id="plMsg" class="status hidden"></div><div class="toolbar" id="plAfter"></div></div>
+<div class="panel hidden bulk-box" id="plBulk"><h2 style="margin-top:0">Add the whole playlist at once</h2><p class="muted" id="plBulkInfo"></p>
+<label class="rad"><input type="radio" name="plBulkMode" value="folders" checked> <span><strong>Keep playlist folders</strong><br><small class="muted">Each folder (group-title) becomes its own category. Missing categories are created automatically.</small></span></label>
+<label class="rad"><input type="radio" name="plBulkMode" value="one"> <span><strong>Put everything into one category</strong><br><small class="muted">Choose any category below.</small></span></label>
+<select id="plBulkCat"></select>
+<label>Which channels?</label><select id="plBulkScope"><option value="all">The whole playlist</option><option value="view">Only what I see now (current search / folder filter)</option></select>
+<label class="rad"><input type="checkbox" id="plBulkMerge" checked> <span>Same channel name appearing again → add as a backup link (no duplicates)</span></label>
+<label class="rad"><input type="checkbox" id="plBulkHidden" checked> <span>Add as <strong>hidden</strong> (visitors will not see them until you turn them on — safest, because not every link works)</span></label>
+<div class="toolbar"><button class="primary big" id="plBulkGo">⬆ Import now</button></div>
+<div id="plBulkMsg" class="status hidden"></div>
+<div class="toolbar hidden" id="plBulkAfter"><button id="plBulkOn">✅ Turn ON all imported</button><button id="plBulkOff">🙈 Hide all imported</button><button class="danger" id="plBulkUndo">🗑 Undo import (delete)</button></div>
+<p class="muted" style="font-size:12px">After importing you can edit anything in Channel Manager / Category Manager. Tip: run the Health scan to find working channels, then turn on.</p></div>
 <div class="panel hidden" id="plPreview"><strong id="plNowName">Choose a channel and press Test</strong><div class="muted" id="plNowInfo" style="word-break:break-all;font-size:12px"></div><video id="plVideo" controls playsinline muted style="width:100%;max-height:230px;background:#000;border-radius:10px;margin-top:8px"></video><div id="plResult" class="status hidden"></div><div id="plNote" class="muted" style="margin-top:8px"></div><label>Channel name (editable)</label><input id="plName"><label>Add into category</label><select id="plCategory"></select><div class="toolbar"><button id="plPrev">◀ Prev</button><button class="primary" id="plAdd">＋ Add to category</button><button id="plNext">Next ▶</button><button id="plAutoFind">⚡ Auto</button></div><div id="plAutoInfo" class="muted" style="margin-top:6px"></div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="plAuto" checked> After adding, test the next channel automatically</label></div>
 <div class="panel hidden" id="plListPanel"><div class="grid"><div><label>Search</label><input id="plSearch" placeholder="Channel or group name"></div><div><label>Group</label><select id="plGroup"></select></div></div><div class="muted" id="plCount" style="margin-top:8px"></div><div id="plList"></div><div class="toolbar"><button id="plMore">Show more</button></div></div></section>
 <section class="section" id="page-system"><div class="panel"><h2>Admin & System</h2><p class="muted">Admin authorization is controlled by the kp_admins table and Row Level Security. Do not place the Supabase service-role key in this website.</p><div class="toolbar"><button id="exportData">Export channels JSON</button><label style="margin:0"><input type="file" id="importData" accept=".json,application/json"></label></div><div class="toolbar"><button id="refreshAll">Refresh data</button></div><div class="panel"><h2>Playlist Import (M3U / M3U8)</h2><p class="muted">Preview first. Existing channel records are not overwritten automatically.</p><input type="file" id="m3uFile" accept=".m3u,.m3u8,audio/x-mpegurl,application/vnd.apple.mpegurl"><div id="m3uPreview" class="status hidden"></div><button id="m3uCommit" class="primary" disabled>Confirm import new channels</button></div><div class="panel"><h2>Stream Link Tester</h2><label>Channel name</label><input id="testName" placeholder="Channel name"><label>Test existing channel</label><select id="testExisting"><option value="">Choose a channel (optional)</option></select><label>Stream URL</label><input id="testUrl" placeholder="https://...m3u8"><div class="toolbar"><button id="testStream" class="primary">Test stream</button></div><video id="testVideo" controls playsinline style="width:100%;max-height:260px;background:#000"></video><div id="testResult" class="status hidden"></div></div><div class="panel"><h2>Visitor Analytics</h2><p class="muted">Requires the supplied SQL migration. Counts are approximate; browser storage identifies returning visitors.</p><div class="stats"><div class="stat"><span class="muted">Today events</span><b id="analyticsToday">—</b></div><div class="stat"><span class="muted">Total events</span><b id="analyticsTotal">—</b></div><div class="stat"><span class="muted">Unique visitors</span><b id="analyticsUnique">—</b></div></div><button id="loadAnalytics">Refresh analytics</button></div><div id="systemMsg" class="status hidden"></div></div></section>
@@ -110,6 +126,24 @@ function renderChannels(){
 }
 async function deleteChannel(c){if(!confirm('Permanently delete '+c.name+'? This removes its channel record and its Trending entry.'))return;const t=await db.from('kp_trending_channels').delete().eq('channel_id',c.id);if(t.error)return msg($('globalMsg'),'Could not remove Trending reference: '+t.error.message);const {error}=await db.from('kp_channels').delete().eq('id',c.id);if(error)return msg($('globalMsg'),'Delete failed: '+error.message);await loadAll();msg($('globalMsg'),c.name+' deleted.',true)}
 let draggedChannelId=null;
+/* Drag auto-scroll: hold the dragged item near the top/bottom edge and the page keeps scrolling, faster the longer you hold. */
+const kpDrag={on:false,y:0,t0:0,raf:0};
+function kpDragTick(){
+ if(!kpDrag.on)return;
+ const h=window.innerHeight,zone=Math.max(110,h*.22);let v=0;
+ if(kpDrag.y<zone)v=-(zone-kpDrag.y)/zone;else if(kpDrag.y>h-zone)v=(kpDrag.y-(h-zone))/zone;
+ if(v){const held=(performance.now()-kpDrag.t0)/1000;const sp=(10+Math.min(held,3)*45)*Math.min(1,Math.abs(v)*1.4);window.scrollBy(0,v<0?-sp:sp)}else kpDrag.t0=performance.now();
+ kpDrag.raf=requestAnimationFrame(kpDragTick);
+}
+function kpDragStart(){kpDrag.on=true;kpDrag.t0=performance.now();cancelAnimationFrame(kpDrag.raf);kpDrag.raf=requestAnimationFrame(kpDragTick)}
+function kpDragStop(){kpDrag.on=false;cancelAnimationFrame(kpDrag.raf)}
+document.addEventListener('dragover',e=>{if(kpDrag.on)kpDrag.y=e.clientY},true);
+document.addEventListener('drop',kpDragStop,true);document.addEventListener('dragend',kpDragStop,true);
+function moveDraftTo(category,id,pos){
+ const arr=getCategoryOrder(category),from=arr.findIndex(x=>x.id===id);if(from<0)return;
+ const [m]=arr.splice(from,1);arr.splice(pos==='top'?0:arr.length,0,m);orderDrafts.set(category,arr);renderOrderManager();
+ msg($('orderMsg'),'Unsaved order changes. Click “Save Order” to apply them.',true);
+}
 function renderOrderManager(){
  const sel=$('orderCategory'),root=$('orderManagerList');if(!sel||!root)return;
  const names=[...new Set(channels.map(c=>c.category||'Other'))].sort((a,b)=>a.localeCompare(b));
@@ -124,7 +158,10 @@ function renderOrderManager(){
   const meta=document.createElement('div');meta.className='meta';const b=document.createElement('strong');b.textContent=(i+1)+'. '+c.name;
   const small=document.createElement('small');small.textContent=(c.is_active?'Active':'Inactive')+' · Drag to move';meta.append(b,small);
   row.append(handle,meta);
-  row.addEventListener('dragstart',e=>{draggedChannelId=c.id;row.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',c.id)});
+  const bTop=document.createElement('button');bTop.textContent='⤒ Top';bTop.title='Move to the very top';bTop.disabled=i===0;bTop.onclick=()=>moveDraftTo(category,c.id,'top');
+  const bBot=document.createElement('button');bBot.textContent='⤓ Bottom';bBot.title='Move to the very bottom';bBot.disabled=i===group.length-1;bBot.onclick=()=>moveDraftTo(category,c.id,'bottom');
+  row.append(bTop,bBot);
+  row.addEventListener('dragstart',e=>{kpDragStart();draggedChannelId=c.id;row.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',c.id)});
   row.addEventListener('dragend',()=>{draggedChannelId=null;root.querySelectorAll('.drag-row').forEach(x=>x.classList.remove('dragging','drop-target'))});
   row.addEventListener('dragover',e=>{e.preventDefault();if(draggedChannelId!==c.id)row.classList.add('drop-target');e.dataTransfer.dropEffect='move'});
   row.addEventListener('dragleave',()=>row.classList.remove('drop-target'));
@@ -194,6 +231,17 @@ $('importCategories').onclick=async()=>{
  let order=nextCatOrder(),n=0;
  for(const name of missing){const id=uniqueCatId(name);const {error}=await db.from('kp_categories').insert({id,name,icon:'📁',sort_order:order,is_active:true,updated_at:new Date().toISOString()});if(error)return msg($('globalMsg'),error.message);categories.push({id,name});order+=10;n++}
  await loadAll();msg($('globalMsg'),n+' categor'+(n===1?'y':'ies')+' imported from channels.',true)};
+async function persistCatOrder(arr){
+ try{
+  await Promise.all(arr.map((c,k)=>{const so=(k+1)*10;return Number(c.sort_order)!==so?db.from('kp_categories').update({sort_order:so,updated_at:new Date().toISOString()}).eq('id',c.id).then(r=>{if(r.error)throw r.error}):null}));
+  await loadAll();
+ }catch(e){msg($('globalMsg'),'Could not save order: '+e.message);await loadAll()}
+}
+async function moveCategoryTo(from,to){
+ const arr=categories.slice();if(from<0||to<0||from>=arr.length||to>=arr.length||from===to)return;
+ const [m]=arr.splice(from,1);arr.splice(to,0,m);await persistCatOrder(arr);
+}
+let draggedCat=null;
 async function moveCategory(i,dir){
  const arr=categories.slice(),j=i+dir;if(j<0||j>=arr.length)return;
  [arr[i],arr[j]]=[arr[j],arr[i]];
@@ -223,11 +271,23 @@ function renderCategories(){
   const m=document.createElement('div');m.className='meta';const s1=document.createElement('strong'),s2=document.createElement('small');
   s1.textContent=(row.icon||'📺')+' '+row.name;
   s2.textContent=row.n+' channel(s) · '+(row.saved?('Order '+row.order+' · '+(row.active?'Active':'Hidden')):'Used by channels, not in the list yet');
-  m.append(s1,s2);d.appendChild(m);
+  m.append(s1,s2);
+  if(row.saved){
+   const hd=document.createElement('span');hd.className='drag-handle';hd.textContent='⠿';hd.title='Drag to reorder';d.appendChild(hd);
+   d.classList.add('drag-row');d.draggable=true;
+   d.addEventListener('dragstart',e=>{kpDragStart();draggedCat=row.id;d.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',row.id)}catch(_e){}});
+   d.addEventListener('dragend',()=>{draggedCat=null;r.querySelectorAll('.drag-row').forEach(x=>x.classList.remove('dragging','drop-target'))});
+   d.addEventListener('dragover',e=>{e.preventDefault();if(draggedCat&&draggedCat!==row.id)d.classList.add('drop-target')});
+   d.addEventListener('dragleave',()=>d.classList.remove('drop-target'));
+   d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('drop-target');const fid=draggedCat||e.dataTransfer.getData('text/plain');const from=categories.findIndex(c=>c.id===fid);if(from>=0&&fid!==row.id)moveCategoryTo(from,row.i)});
+  }
+  d.appendChild(m);
   const btn=(label,fn,cls)=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.onclick=fn;d.appendChild(b);return b};
   if(row.saved){
+   btn('⤒',()=>moveCategoryTo(row.i,0)).disabled=row.i===0;
    btn('▲',()=>moveCategory(row.i,-1)).disabled=row.i===0;
    btn('▼',()=>moveCategory(row.i,1)).disabled=row.i===categories.length-1;
+   btn('⤓',()=>moveCategoryTo(row.i,categories.length-1)).disabled=row.i===categories.length-1;
    btn('Edit',()=>{catEditId=row.id;editingCategory=row.id;$('catId').value=row.id;$('catId').disabled=true;$('catName').value=row.name;$('catIcon').value=row.icon||'📺';$('catOrder').value=row.order;$('catActive').checked=!!row.active;$('categoryEditNote').textContent='Editing "'+row.name+'" — change the name and press Save to rename.';$('catName').focus();$('catName').scrollIntoView({behavior:'smooth',block:'center'})});
    btn(row.active?'Hide':'Show',async()=>{const {error}=await db.from('kp_categories').update({is_active:!row.active,updated_at:new Date().toISOString()}).eq('id',row.id);if(error)return msg($('globalMsg'),error.message);await loadAll()});
   }else{
@@ -826,7 +886,7 @@ function plLoadText(text,label){
  if(!items.length){msg($('plMsg'),'No channels found in this playlist.');return}
  plItems=items;plAdded=new Set();plIndex=-1;plShown=40;
  $('plSearch').value='';plRenderGroups();plFillCategories();plApplyFilter(true);
- $('plPreview').classList.remove('hidden');$('plListPanel').classList.remove('hidden');
+ $('plPreview').classList.remove('hidden');$('plListPanel').classList.remove('hidden');plBulkShow();
  $('plNowName').textContent='Choose a channel and press Test';$('plNowInfo').textContent='';
  msg($('plMsg'),'Loaded '+items.length+' channel(s) '+label+'.',true);
 }
@@ -844,6 +904,82 @@ $('plLoadPaste').onclick=()=>{
  }
  try{plLoadText(t,'from the pasted text')}catch(e){msg($('plMsg'),e.message)}
 };
+/* ---------- Bulk playlist import ---------- */
+let plBulkIds=[];try{plBulkIds=JSON.parse(localStorage.getItem('kp-last-import')||'[]')}catch(_e){}
+function plBulkShow(){
+ const p=$('plBulk');p.classList.remove('hidden');
+ const groups=new Set(plItems.map(x=>(x.group||'').trim()||'Other'));
+ $('plBulkInfo').textContent=plItems.length+' channel(s) in '+groups.size+' folder(s) found in this playlist.';
+ $('plBulkCat').innerHTML=$('plCategory').innerHTML;
+ $('plBulkAfter').classList.toggle('hidden',!plBulkIds.length);
+}
+function plBulkSave(){try{localStorage.setItem('kp-last-import',JSON.stringify(plBulkIds))}catch(_e){}$('plBulkAfter').classList.toggle('hidden',!plBulkIds.length)}
+$('plBulkGo').onclick=async()=>{
+ const btn=$('plBulkGo'),out=$('plBulkMsg');
+ const mode=document.querySelector('input[name=plBulkMode]:checked').value,one=$('plBulkCat').value;
+ const src=$('plBulkScope').value==='view'?plFiltered.slice():plItems.slice();
+ if(!src.length)return msg(out,'No channels to import.');
+ const merge=$('plBulkMerge').checked,hidden=$('plBulkHidden').checked;
+ if(!confirm('Import '+src.length+' channel(s)'+(mode==='folders'?' keeping the playlist folders as categories':' into "'+one+'"')+(hidden?' as HIDDEN':' as ACTIVE (visible)')+'?'))return;
+ btn.disabled=true;msg(out,'Importing… please wait',true);
+ try{
+  const usedUrl=new Set();channels.forEach(c=>(c.stream_urls||[]).forEach(u=>usedUrl.add(plUrlOf(u))));
+  // 1) group items into channels (category + normalized name)
+  const catOf=x=>mode==='folders'?((x.group||'').trim()||'Other'):one;
+  const map=new Map(),list=[];let dupUrl=0;
+  for(const x of src){
+   if(!x.url||usedUrl.has(x.url)){dupUrl++;continue}
+   usedUrl.add(x.url);
+   const cat=catOf(x),nm=plNorm(x.name),key=(merge&&nm)?cat.toLowerCase()+'|'+nm:null;
+   let e=key?map.get(key):null;
+   if(!e){e={name:x.name||'Unnamed channel',category:cat,logo:x.logo||'',urls:[]};list.push(e);if(key)map.set(key,e)}
+   e.urls.push(x.url);if(!e.logo&&x.logo)e.logo=x.logo;
+  }
+  // 2) create missing categories (case-insensitive match with existing ones)
+  const have=new Map();categories.forEach(c=>have.set(c.name.trim().toLowerCase(),c.name));channels.forEach(c=>{const k=(c.category||'Other').trim().toLowerCase();if(!have.has(k))have.set(k,c.category||'Other')});
+  const newCats=[];let order=nextCatOrder();
+  for(const e of list){const k=e.category.trim().toLowerCase();if(have.has(k)){e.category=have.get(k)}else{have.set(k,e.category);const id=uniqueCatId(e.category);categories.push({id,name:e.category});newCats.push({id,name:e.category,icon:'📁',sort_order:order,is_active:true,updated_at:new Date().toISOString()});order+=10}}
+  if(newCats.length){const {error}=await db.from('kp_categories').insert(newCats);if(error)throw new Error('Categories: '+error.message)}
+  // 3) existing same-name channel in same category → add backup links; others → new rows
+  const usedId=new Set(channels.map(c=>c.id));let sortNo=channels.reduce((m,c)=>Math.max(m,Number(c.sort_order)||0),0),merged=0;
+  const rows=[],now=new Date().toISOString();
+  for(const e of list){
+   const ex=merge?channels.find(c=>(c.category||'Other')===e.category&&plNorm(c.name)===plNorm(e.name)):null;
+   if(ex){
+    const cur=(ex.stream_urls||[]).map((u,i)=>typeof u==='string'?{url:u,label:i?'Backup '+i:'Primary',priority:i+1,enabled:true}:u);
+    e.urls.forEach(u=>cur.push({url:u,label:'Backup '+cur.length,priority:cur.length+1,enabled:true}));
+    const {error}=await db.from('kp_channels').update({stream_urls:cur,updated_at:now}).eq('id',ex.id);
+    if(error)throw new Error(error.message);ex.stream_urls=cur;merged++;continue;
+   }
+   const base=slug(e.name)||('channel-'+Date.now().toString(36));let id=base,n=2;while(usedId.has(id))id=base+'-'+(n++);usedId.add(id);
+   rows.push({id,name:e.name,category:e.category,country:'',logo_url:/^https:/i.test(e.logo||'')?e.logo:'',description:'',stream_urls:e.urls.map((u,i)=>({url:u,label:i?'Backup '+i:'Primary',priority:i+1,enabled:true})),is_active:!hidden,sort_order:++sortNo,updated_at:now});
+  }
+  for(let i=0;i<rows.length;i+=200){
+   msg(out,'Importing… '+Math.min(i+200,rows.length)+' / '+rows.length,true);
+   const {error}=await db.from('kp_channels').insert(rows.slice(i,i+200));
+   if(error)throw new Error(error.message);
+  }
+  plBulkIds=rows.map(r=>r.id);plBulkSave();
+  src.forEach(x=>plAdded.add(x.url));
+  await loadAll();try{plRenderList()}catch(_e){}
+  msg(out,'✅ Done: '+rows.length+' new channel(s)'+(merged?', '+merged+' backup link(s) merged':'')+(newCats.length?', '+newCats.length+' new categor'+(newCats.length===1?'y':'ies'):'')+(dupUrl?', '+dupUrl+' duplicate link(s) skipped':'')+'. '+(hidden?'They are HIDDEN — press “Turn ON all imported” when ready.':'They are visible now.'),true);
+ }catch(e){msg(out,'Import stopped: '+e.message+' (already inserted items stay; use Undo if needed).')}
+ btn.disabled=false;
+};
+async function plBulkApply(kind){
+ if(!plBulkIds.length)return;const out=$('plBulkMsg');
+ if(kind==='del'&&!confirm('Delete the '+plBulkIds.length+' channels from the last import?'))return;
+ try{
+  for(let i=0;i<plBulkIds.length;i+=100){
+   const ids=plBulkIds.slice(i,i+100);
+   const r=kind==='del'?await db.from('kp_channels').delete().in('id',ids):await db.from('kp_channels').update({is_active:kind==='on',updated_at:new Date().toISOString()}).in('id',ids);
+   if(r.error)throw new Error(r.error.message);
+  }
+  const n=plBulkIds.length;if(kind==='del'){plBulkIds=[];plBulkSave()}
+  await loadAll();msg(out,kind==='del'?'🗑 Last import deleted ('+n+').':(kind==='on'?'✅ '+n+' channel(s) are now ON.':'🙈 '+n+' channel(s) are now hidden.'),true);
+ }catch(e){msg(out,e.message)}
+}
+$('plBulkOn').onclick=()=>plBulkApply('on');$('plBulkOff').onclick=()=>plBulkApply('off');$('plBulkUndo').onclick=()=>plBulkApply('del');
 $('plPasteClear').onclick=()=>{$('plPaste').value=''};
 $('plFile').onchange=async()=>{const f=$('plFile').files[0];if(!f)return;try{plLoadText(await f.text(),'from the file')}catch(e){msg($('plMsg'),e.message)}};
 $('plSearch').addEventListener('input',()=>plApplyFilter(true));
