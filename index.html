@@ -3511,6 +3511,14 @@ html[data-theme=netflix-dark] .category-modal-option[aria-checked=true] .categor
   opacity: 0 !important;
 }
 </style>
+<style>.kp-folder-title {
+  margin: 26px 0 12px;
+  font-size: 19px;
+  font-weight: 800;
+  padding-left: 10px;
+  border-left: 4px solid var(--accent,#e50914);
+}
+</style>
 <style id="kp-legacy-css">/* legacy-WebView fallbacks: only active when the browser lacks aspect-ratio */
 html.kp-no-ar .video-stage:not(.kp-floating):not(:fullscreen){height:0!important;padding-top:56.25%;max-height:none!important;min-height:0!important}
 html.kp-no-ar .video-stage.kp-floating{height:0!important;padding-top:56.25%}
@@ -3674,14 +3682,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     let urls = Array.isArray(item.urls) ? item.urls : [item.url];
     urls = [...new Set(urls.map(safeUrl).filter(Boolean))];
     if (!urls.length) return null;
-    return { id: item.id || String(index) + "-" + keyName(item.name), name: String(item.name || "Unnamed channel").replace(/\s*\[Backup\s*\d+\]\s*$/i, "").trim().slice(0, 160) || "Unnamed channel", urls, url: urls[0], logo: safeUrl(item.logo || ""), group: String(item.group || "Other").trim().slice(0, 100) || "Other", country: String(item.country || "").trim().slice(0, 80) };
+    return { id: item.id || String(index) + "-" + keyName(item.name), name: String(item.name || "Unnamed channel").replace(/\s*\[Backup\s*\d+\]\s*$/i, "").trim().slice(0, 160) || "Unnamed channel", urls, url: urls[0], logo: safeUrl(item.logo || ""), group: String(item.group || "Other").trim().slice(0, 100) || "Other", country: String(item.country || "").trim().slice(0, 80), folder: String(item.folder || "").trim().slice(0, 100) };
   }
   function groupEntries(items) {
     const output = [], byKey = /* @__PURE__ */ new Map();
     items.forEach((raw, index) => {
       const channel = normalize(raw, index);
       if (!channel) return;
-      const key = keyName(channel.name) + "|" + String(channel.group || "").trim().toLowerCase();
+      const key = keyName(channel.name) + "|" + String(channel.group || "").trim().toLowerCase() + "|" + String(channel.folder || "").toLowerCase();
       if (byKey.has(key)) {
         const old = byKey.get(key);
         channel.urls.forEach((url) => {
@@ -4354,6 +4362,32 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         });
         section.appendChild(rail2);
         root.appendChild(section);
+      });
+      return;
+    }
+    if (categorySelect.value && !query && filtered.some((c) => c.folder)) {
+      const order = [""], seen = { "": 1 };
+      filtered.forEach((c) => {
+        const f = c.folder || "";
+        if (!seen[f]) {
+          seen[f] = 1;
+          order.push(f);
+        }
+      });
+      order.forEach((f) => {
+        const items = filtered.filter((c) => (c.folder || "") === f);
+        if (!items.length) return;
+        if (f) {
+          const h = document.createElement("h3");
+          h.className = "kp-folder-title";
+          h.textContent = "\u{1F4C1} " + f + " (" + items.length + ")";
+          root.appendChild(h);
+        }
+        const r = document.createElement("div");
+        r.className = "rail category-full-rail";
+        r.setAttribute("aria-label", (f || categorySelect.value) + " channels");
+        items.forEach((c) => r.appendChild(makeCard(c, categorySelect.value)));
+        root.appendChild(r);
       });
       return;
     }
@@ -6441,6 +6475,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
             id: row.id,
             name: row.name,
             group: row.category,
+            folder: row.folder,
             country: row.country,
             logo: row.logo_url,
             urls: Array.isArray(row.stream_urls) ? row.stream_urls.map((s, i) => typeof s === "string" ? { url: s, priority: i + 1, enabled: true } : __spreadProps(__spreadValues({}, s), { priority: Number(s.priority || i + 1) })).filter((s) => s.url && s.enabled !== false).sort((a, b) => a.priority - b.priority).map((s) => s.url) : []
