@@ -264,6 +264,46 @@
       D.dispatchEvent(ev);
     });
   })();
+  (function() {
+    var inApp = false;
+    try {
+      inApp = /[?&](app|tv)=1/.test(location.search) || localStorage.getItem("kp-in-app") === "1";
+    } catch (e) {
+    }
+    if (!inApp || !W.Element) return;
+    var D = W.document, cur = null;
+    function fire() {
+      var ev = D.createEvent("Event");
+      ev.initEvent("fullscreenchange", true, false);
+      D.dispatchEvent(ev);
+    }
+    Element.prototype.requestFullscreen = Element.prototype.webkitRequestFullscreen = function() {
+      if (cur && cur !== this) cur.classList.remove("kp-pfs");
+      cur = this;
+      this.classList.add("kp-pfs");
+      D.documentElement.classList.add("kp-pfs-on");
+      fire();
+      return Promise.resolve();
+    };
+    D.exitFullscreen = D.webkitExitFullscreen = function() {
+      if (cur) {
+        cur.classList.remove("kp-pfs");
+        cur = null;
+      }
+      D.documentElement.classList.remove("kp-pfs-on");
+      fire();
+      return Promise.resolve();
+    };
+    try {
+      O.defineProperty(D, "fullscreenElement", { get: function() {
+        return cur;
+      }, configurable: true });
+      O.defineProperty(D, "webkitFullscreenElement", { get: function() {
+        return cur;
+      }, configurable: true });
+    } catch (e) {
+    }
+  })();
   function dog() {
     var r = document.getElementById("channelRows");
     if (!r) return;
@@ -3528,6 +3568,10 @@ html.kp-no-ar .kp-hero-frame{height:0;padding-top:38.1%}
 html.kp-no-ar .card-art{min-height:130px}
 html.kp-no-ar .card-art img{max-width:100%}
 html.kp-no-ar.kp-tv .video-stage:not(.kp-floating){max-width:100%}
+
+html.kp-pfs-on .kp-pfs.kp-pfs.kp-pfs.kp-pfs{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;min-height:0!important;z-index:2147483000!important;margin:0!important;padding:0!important;background:#000!important;transform:none!important;aspect-ratio:auto!important}
+html.kp-pfs-on .kp-pfs video{width:100%!important;height:100%!important}
+html.kp-pfs-on body{overflow:hidden!important}
 </style>
 </head>
 <body>
@@ -3626,7 +3670,93 @@ html.kp-no-ar.kp-tv .video-stage:not(.kp-floating){max-width:100%}
 
 
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://nsmcswuqtmqverfgthhf.supabase.co" crossorigin><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script id="kp-sb-fallback">if(!window.supabase){document.write('<script src="./kp-supabase-legacy.js"><\/script>')}</script>
+<script id="kp-sb-fallback">(function() {
+  var m = /Chrome\/(\d+)/.exec(navigator.userAgent), old = m && +m[1] < 80;
+  function Q(u, k, t) {
+    this.u = u;
+    this.k = k;
+    this.t = t;
+    this.p = [];
+    this.o = [];
+    this.m = "GET";
+    this.one = false;
+    this.body = null;
+    this.cols = "*";
+    this.lim = 0;
+  }
+  Q.prototype.select = function(c) {
+    this.cols = c || "*";
+    return this;
+  };
+  Q.prototype.eq = function(a, v) {
+    this.p.push(a + "=eq." + encodeURIComponent(v));
+    return this;
+  };
+  Q.prototype.order = function(c, o) {
+    this.o.push(c + (o && o.ascending === false ? ".desc" : ".asc"));
+    return this;
+  };
+  Q.prototype.limit = function(n) {
+    this.lim = n;
+    return this;
+  };
+  Q.prototype.maybeSingle = function() {
+    this.one = true;
+    return this;
+  };
+  Q.prototype.insert = function(r) {
+    this.m = "POST";
+    this.body = r;
+    return this;
+  };
+  Q.prototype.run = function() {
+    var self = this, h = { apikey: this.k, Authorization: "Bearer " + this.k }, url = this.u + "/rest/v1/" + this.t, init = { method: this.m, headers: h };
+    if (this.m === "GET") {
+      var q = ["select=" + encodeURIComponent(this.cols)].concat(this.p);
+      if (this.o.length) q.push("order=" + this.o.join(","));
+      if (this.lim) q.push("limit=" + this.lim);
+      url += "?" + q.join("&");
+    } else {
+      h["Content-Type"] = "application/json";
+      h.Prefer = "return=minimal";
+      init.body = JSON.stringify(this.body);
+    }
+    return fetch(url, init).then(function(r) {
+      if (!r.ok) return r.text().then(function(t) {
+        return { data: null, error: { message: t || "HTTP " + r.status } };
+      });
+      if (self.m !== "GET") return { data: null, error: null };
+      return r.json().then(function(d) {
+        return { data: self.one ? d && d[0] || null : d, error: null };
+      });
+    }).catch(function(e) {
+      return { data: null, error: { message: String(e && e.message || e) } };
+    });
+  };
+  Q.prototype.then = function(a, b) {
+    return this.run().then(a, b);
+  };
+  Q.prototype["catch"] = function(f) {
+    return this.run()["catch"](f);
+  };
+  function create(url, key) {
+    return {
+      from: function(t) {
+        return new Q(url, key, t);
+      },
+      rpc: function(n, args) {
+        return fetch(url + "/rest/v1/rpc/" + n, { method: "POST", headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) }).then(function(r) {
+          return { data: null, error: r.ok ? null : { message: "HTTP " + r.status } };
+        })["catch"](function(e) {
+          return { data: null, error: { message: String(e) } };
+        });
+      }
+    };
+  }
+  window.__kpRest = create;
+  if (old || !window.supabase) window.supabase = { createClient: create };
+})();
+</script>
 <script src="./supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
@@ -4355,7 +4485,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         const rail2 = document.createElement("div");
         rail2.className = "rail";
         rail2.setAttribute("aria-label", group + " channels");
+        const kpLite = document.documentElement.classList.contains("kp-tv");
         items.forEach((c, i) => {
+          if (kpLite && i >= 14) return;
           const card = makeCard(c, group);
           card.classList.toggle("home-extra-channel", i >= desktopLimit);
           rail2.appendChild(card);
@@ -4419,6 +4551,56 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }
     }
     if (typeof syncPlaybackControls === "function") syncPlaybackControls();
+  }
+  const kpAutoCache = {};
+  async function kpFetchSource(url) {
+    const c = kpAutoCache[url];
+    if (c && Date.now() - c.t < 18e4) return c.list;
+    let text = "";
+    try {
+      const r = await fetch(url, { cache: "no-store" });
+      if (r.ok) text = await r.text();
+    } catch (_e) {
+    }
+    if (!/#EXT/i.test(text)) {
+      try {
+        const r = await fetch(KP_PROXY_URL + "/?raw=1&url=" + encodeURIComponent(url));
+        if (r.ok) text = await r.text();
+      } catch (_e) {
+      }
+    }
+    const list = /#EXT/i.test(text) ? parseM3U(text) : [];
+    kpAutoCache[url] = { t: Date.now(), list };
+    return list;
+  }
+  async function kpAutoRefresh(ch) {
+    const cfg = typeof siteSettings !== "undefined" && siteSettings && siteSettings.auto_sources || {};
+    if (cfg.enabled === false || !Array.isArray(cfg.items) || !cfg.items.length) return false;
+    const now = Date.now();
+    if (ch.__autoAt && now - ch.__autoAt < 45e3) return false;
+    ch.__autoAt = now;
+    const k = keyName(ch.name);
+    let added = false;
+    for (const it of cfg.items) {
+      if (!it || !it.url) continue;
+      let list = [];
+      try {
+        list = await kpFetchSource(it.url);
+      } catch (_e) {
+      }
+      list.filter((x) => keyName(x.name) === k).forEach((x) => x.urls.forEach((u) => {
+        if (ch.urls.indexOf(u) < 0) {
+          ch.urls.unshift(u);
+          added = true;
+        }
+      }));
+      if (added) break;
+    }
+    if (added) {
+      ch.urls = ch.urls.slice(0, 6);
+      ch.url = ch.urls[0];
+    }
+    return added;
   }
   let playbackToken = 0, activeSourceFail = null, stallTimer = null;
   function clearPlaybackTimers() {
@@ -5019,6 +5201,24 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       setTimeout(() => trySource(token), 1200);
       return;
     }
+    if (sourceIndex >= lastChannel.urls.length && !lastChannel.__autoTried) {
+      lastChannel.__autoTried = true;
+      clearPlaybackTimers();
+      $("playState").textContent = "Updating link\u2026";
+      const chRef = lastChannel;
+      kpAutoRefresh(chRef).then((ok) => {
+        if (token !== playbackToken || lastChannel !== chRef) return;
+        if (ok) {
+          attempted = /* @__PURE__ */ new Set();
+          sourceIndex = 0;
+          chRef.__retriedAll = true;
+          trySource(token);
+        } else trySource(token);
+      }, () => {
+        if (token === playbackToken) trySource(token);
+      });
+      return;
+    }
     if (sourceIndex >= lastChannel.urls.length) {
       clearPlaybackTimers();
       reportStreamHealth("down");
@@ -5072,6 +5272,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       played = true;
       try {
         lastChannel.__retriedAll = false;
+        lastChannel.__autoTried = false;
       } catch (_e) {
       }
       wdLast = -1;
