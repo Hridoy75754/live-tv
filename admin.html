@@ -59,7 +59,7 @@
 <section class="section" id="page-player"><div class="panel"><h2>Player Settings</h2><label class="check"><input type="checkbox" id="playerAutoplay"> Attempt autoplay on first visit</label><label class="check"><input type="checkbox" id="playerSound"> Attempt autoplay with sound first</label><label>Default volume (0–100)</label><input type="number" min="0" max="100" id="playerVolume" value="100"><label class="check"><input type="checkbox" id="playerTapToggle"> Enable tap on video to Play / Stop</label><div class="toolbar"><button class="primary" id="savePlayer">Save Player Settings</button></div><p class="muted">Browsers may block autoplay, especially with sound. These options request playback but cannot override browser policy.</p></div></section>
 <section class="section" id="page-design"><div class="panel"><h2>Design & Layout</h2><label>Accent color</label><input type="color" id="accentColor" value="#f04444"><label>Theme Mode</label><select id="themeBehavior"><option value="auto">Auto Random — change on each visit</option><option value="manual">Manual — use selected theme</option></select><label>Premium Theme Template</label><select id="themeMode"><option value="netflix-dark">Netflix Dark</option><option value="neon-cinema">Neon Cinema</option><option value="sports-arena">Sports Arena</option><option value="glass-edition">Glass Edition</option><option value="luxury-gold">Luxury Gold</option><option value="cyberpunk-neon">Cyberpunk Neon</option><option value="minimal-clean">Minimal Clean</option><option value="bollywood-cinema">Bollywood Cinema</option><option value="newsroom-pro">Newsroom Pro</option><option value="retro-tv">Retro TV</option><option value="ocean-blue">Ocean Blue</option><option value="midnight-purple">Midnight Purple</option><option value="emerald-luxe">Emerald Luxe</option><option value="crimson-premium">Crimson Premium</option><option value="cinema-noir">Cinema Noir</option><option value="royal-violet">Royal Violet</option></select><label>Channels per row on desktop</label><select id="desktopCols"><option>4</option><option selected>5</option><option>6</option></select><label>Channels per row on mobile</label><select id="mobileCols"><option>2</option><option selected>3</option><option>4</option></select><div class="toolbar"><button class="primary" id="saveDesign">Save Design Settings</button></div></div></section>
 <section class="section" id="page-navigation"><div class="panel"><h2>Navigation & Footer</h2><label class="check"><input id="navSearch" type="checkbox" checked> Show search</label><label class="check"><input id="navCategory" type="checkbox" checked> Show category selector</label><label>Footer text</label><input id="footerText"><label>Admin link label</label><input id="adminLinkText" value="Admin"><label>Social media links</label><div class="muted">Paste only the link next to each name and press Save. Empty = not shown on the website.</div><div id="socialPresets"></div><label>Other links (optional, one per line: Icon | Label | URL)</label><textarea id="socialLinksInput" rows="3" placeholder="🌐 | My site | https://example.com"></textarea><div class="toolbar"><button class="primary" id="saveNavigation">Save Navigation & Footer</button></div></div></section>
-<section class="section" id="page-health"><div class="panel"><h2>Channel Health Scan</h2><p class="muted">Tests every link of the chosen channels (active, inactive or both) in this browser with the real player (direct, then Cloudflare proxy, then Render as the last resort). Keep this tab open while it runs. The last result is saved in this browser.</p><div class="toolbar"><select id="scanScope" style="width:auto"><option value="all" selected>Active + inactive channels</option><option value="active">Only active channels</option><option value="inactive">Only inactive channels</option></select><button id="scanAll" class="primary">New scan</button><button id="scanContinue">Continue scan</button><button id="scanRetry">Rescan failed</button><button id="scanStop" class="hidden">Stop scan</button><button id="scanCopy">Copy list</button></div><div id="scanProg" class="status hidden" style="white-space:pre-wrap"></div><div id="scanBody"></div></div></section><section class="section" id="page-notifications"><div class="panel"><h2>Notifications</h2><label>Notification title</label><input id="noticeTitle" placeholder="Live match starting soon"><label>Message</label><textarea id="noticeMessage" rows="3"></textarea><div class="muted">The message runs as moving text (right to left) on the homepage.</div><label>Optional link URL</label><input id="noticeUrl" type="url" placeholder="https://..."><label>Display order</label><input id="noticeOrder" type="number" value="0"><label class="check"><input id="noticeActive" type="checkbox" checked> Publish notification</label><div class="toolbar"><button class="primary" id="saveNotice">Save notification</button><button id="clearNotice">Clear</button></div><div id="noticeList"></div></div></section>
+<section class="section" id="page-health"><div class="panel"><h2>Channel Health Scan</h2><p class="muted">Tests every link of the chosen channels (active, inactive or both) in this browser with the real player (direct, then Cloudflare proxy, then Render as the last resort). Keep this tab open while it runs. The last result is saved in this browser.</p><div class="toolbar"><select id="scanCat" style="width:auto" title="Which category to scan"><option value="">All categories</option></select><select id="scanScope" style="width:auto"><option value="all" selected>Active + inactive channels</option><option value="active">Only active channels</option><option value="inactive">Only inactive channels</option></select><button id="scanAll" class="primary">New scan</button><button id="scanContinue">Continue scan</button><button id="scanRetry">Rescan failed</button><button id="scanStop" class="hidden">Stop scan</button><button id="scanCopy">Copy list</button></div><div id="scanProg" class="status hidden" style="white-space:pre-wrap"></div><div id="scanBody"></div></div></section><section class="section" id="page-notifications"><div class="panel"><h2>Notifications</h2><label>Notification title</label><input id="noticeTitle" placeholder="Live match starting soon"><label>Message</label><textarea id="noticeMessage" rows="3"></textarea><div class="muted">The message runs as moving text (right to left) on the homepage.</div><label>Optional link URL</label><input id="noticeUrl" type="url" placeholder="https://..."><label>Display order</label><input id="noticeOrder" type="number" value="0"><label class="check"><input id="noticeActive" type="checkbox" checked> Publish notification</label><div class="toolbar"><button class="primary" id="saveNotice">Save notification</button><button id="clearNotice">Clear</button></div><div id="noticeList"></div></div></section>
 <section class="section" id="page-playlist"><div class="panel"><h2>Playlist Browser</h2><p class="muted">Load an M3U / M3U8 playlist, test channels one by one, then add the working ones to a category.</p><label>Playlist URL</label><input id="plUrl" placeholder="https://example.com/list.m3u"><div class="toolbar"><button class="primary" id="plLoad">Load playlist</button><label style="margin:0">or choose a file: <input type="file" id="plFile" accept=".m3u,.m3u8,text/plain,audio/x-mpegurl"></label></div><hr><label>Or paste the full playlist text here</label><textarea id="plPaste" rows="8" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Sports&quot;,T Sports&#10;http://example.com/live/1.m3u8&#10;&#10;(You can also paste lines like:  Channel name, http://link  or just links)"></textarea><div class="toolbar"><button class="primary" id="plLoadPaste">Load pasted playlist</button><button type="button" id="plPasteClear">Clear box</button></div><div id="plMsg" class="status hidden"></div><div class="toolbar" id="plAfter"></div></div>
 <div class="panel hidden bulk-box" id="plBulk"><h2 style="margin-top:0">Add the whole playlist at once</h2><p class="muted" id="plBulkInfo"></p>
 <label>Target category (any category of your website)</label><select id="plBulkCat"></select>
@@ -599,9 +599,11 @@ let scanRun=false,scanCancel=false,scanData=null;
 function scanSave(){try{localStorage.setItem(SCAN_KEY,JSON.stringify(scanData))}catch(_e){}}
 function scanChName(id,fallback){const c=channels.find(x=>x.id===id);return c?c.name:(fallback||id)}
 function scanUrlOf(x){return typeof x==='string'?x:(x&&x.url)||''}
+function scanCatVal(){const e=$('scanCat');return e?e.value:''}
+function scanInCat(c){const k=scanCatVal();return !k||(c.category||'Other')===k}
 function scanItems(scope){
  const items=[];
- channels.filter(c=>scope==='all'||(scope==='active'?c.is_active:!c.is_active)).forEach(c=>(c.stream_urls||[]).forEach((x,i)=>{const u=scanUrlOf(x);if(/^https?:\/\//i.test(u))items.push({c,i,u,key:c.id+'#'+i})}));
+ channels.filter(c=>scanInCat(c)&&(scope==='all'||(scope==='active'?c.is_active:!c.is_active))).forEach(c=>(c.stream_urls||[]).forEach((x,i)=>{const u=scanUrlOf(x);if(/^https?:\/\//i.test(u))items.push({c,i,u,key:c.id+'#'+i})}));
  return items;
 }
 function scanLabel(c,i){return c.name+((c.stream_urls||[]).length>1?' (link '+(i+1)+')':'')}
@@ -631,6 +633,7 @@ function scanDerive(d){
  const r={direct:0,p:[],q:[],bad:[],part:[],revive:[],scanned:0};
  const rec=(d&&d.rec)||{};
  channels.forEach(c=>{
+  if(!scanInCat(c))return;
   const links=(c.stream_urls||[]).map((x,i)=>({i,u:scanUrlOf(x)})).filter(l=>/^https?:\/\//i.test(l.u));
   if(!links.length)return;
   const got=links.filter(l=>rec[c.id+'#'+l.i]);
@@ -662,7 +665,16 @@ function scanBlock(title,items){
  const pre=document.createElement('div');pre.className='muted';pre.style.cssText='margin-top:6px;white-space:pre-wrap;max-height:220px;overflow:auto';pre.textContent=items.map(x=>'• '+x).join('\n');box.appendChild(pre);
  return box;
 }
+function scanFillCats(){
+ const e=$('scanCat');if(!e)return;const old=e.value,rec=(scanData&&scanData.rec)||{};
+ const names=[...new Set([...categories.map(c=>c.name),...channels.map(c=>c.category||'Other')])].filter(Boolean);
+ const stat=n=>{let t=0,d=0;channels.forEach(c=>{if((c.category||'Other')!==n)return;(c.stream_urls||[]).forEach((x,i)=>{if(/^https?:\/\//i.test(scanUrlOf(x))){t++;if(rec[c.id+'#'+i])d++}})});return d+'/'+t};
+ e.innerHTML='<option value="">All categories</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+' ('+stat(n)+' scanned)</option>').join('');
+ if(names.includes(old))e.value=old;
+ e.disabled=scanRun;
+}
 function scanButtons(){
+ scanFillCats();
  const scope=$('scanScope').value,items=scanItems(scope),rec=(scanData&&scanData.rec)||{};
  const left=items.filter(it=>!rec[it.key]).length,failed=items.filter(it=>rec[it.key]==='x').length;
  const cb=$('scanContinue'),rb=$('scanRetry');
@@ -678,7 +690,7 @@ function scanRender(){
  const sum=document.createElement('div');sum.className='stats';sum.style.margin='14px 0';
  [['Direct OK',x.direct],['Cloudflare',x.p.length],['Render needed',x.q.length],['Not working',x.bad.length],['Inactive but working',x.revive.length]].forEach(([k,v])=>{const e=document.createElement('div');e.className='stat';e.innerHTML='<span class="muted"></span><b></b>';e.querySelector('span').textContent=k;e.querySelector('b').textContent=v;sum.appendChild(e)});
  root.appendChild(sum);
- const when=document.createElement('div');when.className='muted';when.textContent='Last scan: '+new Date(d.time).toLocaleString()+(d.stopped?' (stopped early)':'')+' · '+x.scanned+' links checked';root.appendChild(when);
+ const when=document.createElement('div');when.className='muted';when.textContent=(scanCatVal()?'Showing category: '+scanCatVal()+' · ':'')+'Last scan: '+new Date(d.time).toLocaleString()+(d.stopped?' (stopped early)':'')+' · '+x.scanned+' links checked';root.appendChild(when);
  const det=document.createElement('details');det.style.margin='14px 0';if(d.open)det.open=true;
  det.ontoggle=()=>{d.open=det.open;scanSave()};
  const sm=document.createElement('summary');sm.style.cssText='cursor:pointer;font-weight:700;color:#ef4444';sm.textContent='❌ Not working channels ('+x.bad.length+') — click to open';det.appendChild(sm);
@@ -725,12 +737,12 @@ async function scanStart(mode){
  if(scanRun)return;
  const scope=$('scanScope').value;let items=scanItems(scope);
  if(mode!=='fresh'&&!scanData){alert('No earlier scan found.');return}
- const rec=mode==='fresh'?{}:{...scanData.rec};
+ const rec=mode==='fresh'?(scanCatVal()&&scanData?(()=>{const r={...scanData.rec};scanItems('all').forEach(it=>delete r[it.key]);return r})():{}):{...scanData.rec};
  if(mode==='continue')items=items.filter(it=>!rec[it.key]);
  if(mode==='retry')items=items.filter(it=>rec[it.key]==='x');
  if(!items.length){alert('Nothing to scan in this selection.');return}
- if(mode==='fresh'&&scanData&&!confirm('A new scan replaces the saved result. Continue?'))return;
- if(!confirm('This tests '+items.length+' links one by one and can take a long time (failed links wait up to ~2 minutes each). Progress is saved, so you can stop and continue later. Keep this tab open. Start?'))return;
+ if(mode==='fresh'&&scanData&&!scanCatVal()&&!confirm('A new scan replaces the saved result. Continue?'))return;
+ if(!confirm((scanCatVal()?'Category: '+scanCatVal()+'\n':'')+'This tests '+items.length+' links one by one and can take a long time (failed links wait up to ~2 minutes each). Progress is saved, so you can stop and continue later. Keep this tab open. Start?'))return;
  scanRun=true;scanCancel=false;
  $('scanStop').classList.remove('hidden');$('scanAll').disabled=true;if($('scanContinue'))$('scanContinue').disabled=true;if($('scanRetry'))$('scanRetry').disabled=true;
  const prog=$('scanProg');prog.classList.remove('hidden');
@@ -759,7 +771,7 @@ async function scanStart(mode){
 $('scanAll').onclick=()=>scanStart('fresh');
 if($('scanContinue'))$('scanContinue').onclick=()=>scanStart('continue');
 if($('scanRetry'))$('scanRetry').onclick=()=>scanStart('retry');
-$('scanScope')?.addEventListener('change',scanButtons);
+$('scanScope')?.addEventListener('change',scanButtons);$('scanCat')?.addEventListener('change',()=>{if(!scanRun)scanRender()});
 $('scanStop').onclick=()=>{scanCancel=true;const v=document.getElementById('scanVideo');if(v&&v.__tok){v.__tok.cancelled=true;try{if(v.__tok.cancel)v.__tok.cancel()}catch(_e){}}};
 $('scanCopy').onclick=async()=>{scanLoad();const t=scanPlainText();if(!t){alert('No scan result yet.');return}try{await navigator.clipboard.writeText(t);$('scanCopy').textContent='Copied ✓';setTimeout(()=>$('scanCopy').textContent='Copy list',1500)}catch(_e){alert('Copy failed — select the text and copy it manually.')}};
 
