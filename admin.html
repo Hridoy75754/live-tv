@@ -61,6 +61,12 @@
 <section class="section" id="page-navigation"><div class="panel"><h2>Navigation & Footer</h2><label class="check"><input id="navSearch" type="checkbox" checked> Show search</label><label class="check"><input id="navCategory" type="checkbox" checked> Show category selector</label><label>Footer text</label><input id="footerText"><label>Admin link label</label><input id="adminLinkText" value="Admin"><label>Social media links</label><div class="muted">Paste only the link next to each name and press Save. Empty = not shown on the website.</div><div id="socialPresets"></div><label>Other links (optional, one per line: Icon | Label | URL)</label><textarea id="socialLinksInput" rows="3" placeholder="🌐 | My site | https://example.com"></textarea><div class="toolbar"><button class="primary" id="saveNavigation">Save Navigation & Footer</button></div></div></section>
 <section class="section" id="page-health"><div class="panel"><h2>Channel Health Scan</h2><p class="muted">Tests every link of the chosen channels (active, inactive or both) in this browser with the real player (direct, then Cloudflare proxy, then Render as the last resort). Keep this tab open while it runs. The last result is saved in this browser.</p><div class="toolbar"><select id="scanCat" style="width:auto" title="Which category to scan"><option value="">All categories</option></select><select id="scanScope" style="width:auto"><option value="all" selected>Active + inactive channels</option><option value="active">Only active channels</option><option value="inactive">Only inactive channels</option></select><button id="scanAll" class="primary">New scan</button><button id="scanContinue">Continue scan</button><button id="scanRetry">Rescan failed</button><button id="scanStop" class="hidden">Stop scan</button><button id="scanCopy">Copy list</button></div><div id="scanProg" class="status hidden" style="white-space:pre-wrap"></div><div id="scanBody"></div></div></section><section class="section" id="page-notifications"><div class="panel"><h2>Notifications</h2><label>Notification title</label><input id="noticeTitle" placeholder="Live match starting soon"><label>Message</label><textarea id="noticeMessage" rows="3"></textarea><div class="muted">The message runs as moving text (right to left) on the homepage.</div><label>Optional link URL</label><input id="noticeUrl" type="url" placeholder="https://..."><label>Display order</label><input id="noticeOrder" type="number" value="0"><label class="check"><input id="noticeActive" type="checkbox" checked> Publish notification</label><div class="toolbar"><button class="primary" id="saveNotice">Save notification</button><button id="clearNotice">Clear</button></div><div id="noticeList"></div></div></section>
 <section class="section" id="page-playlist"><div class="panel"><h2>Playlist Browser</h2><p class="muted">Load an M3U / M3U8 playlist, test channels one by one, then add the working ones to a category.</p><label>Playlist URL</label><input id="plUrl" placeholder="https://example.com/list.m3u"><div class="toolbar"><button class="primary" id="plLoad">Load playlist</button><label style="margin:0">or choose a file: <input type="file" id="plFile" accept=".m3u,.m3u8,text/plain,audio/x-mpegurl"></label></div><hr><label>Or paste the full playlist text here</label><textarea id="plPaste" rows="8" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Sports&quot;,T Sports&#10;http://example.com/live/1.m3u8&#10;&#10;(You can also paste lines like:  Channel name, http://link  or just links)"></textarea><div class="toolbar"><button class="primary" id="plLoadPaste">Load pasted playlist</button><button type="button" id="plPasteClear">Clear box</button></div><div id="plMsg" class="status hidden"></div><div class="toolbar" id="plAfter"></div></div>
+<div class="panel" id="plAutoBox"><h2 style="margin-top:0">🔄 Auto-update links</h2><p class="muted">Links of live channels expire and change. Save your source playlist(s) here: when a channel stops working, the website looks it up again in these playlists and switches to the new link by itself. You can also refresh the saved links in the database with one click (it also runs by itself when you open this admin panel, at most once an hour).</p>
+<label class="rad" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoOn" checked> <strong>Auto-update ON</strong></label>
+<div id="autoList"></div>
+<div class="toolbar"><button id="autoAddCur">➕ Save the playlist link typed above as a source</button><button class="primary" id="autoRunNow">🔄 Update all links now</button></div>
+<div class="toolbar"><input id="autoAddUrl" placeholder="or paste another playlist link (M3U) here" style="flex:1;min-width:200px"><button id="autoAddBtn">Add</button></div>
+<div id="autoMsg" class="status hidden"></div></div>
 <div class="panel hidden bulk-box" id="plBulk"><h2 style="margin-top:0">Add the whole playlist at once</h2><p class="muted" id="plBulkInfo"></p>
 <label>Target category (any category of your website)</label><select id="plBulkCat"></select>
 <label class="rad"><input type="radio" name="plBulkMode" value="into" checked> <span><strong>Upload the full playlist into this category</strong><br><small class="muted">Channels without a folder go straight in. Channels that are inside a playlist folder stay in that folder (shown as a folder inside the category on your site).</small></span></label>
@@ -917,6 +923,57 @@ $('plLoadPaste').onclick=()=>{
  }
  try{plLoadText(t,'from the pasted text')}catch(e){msg($('plMsg'),e.message)}
 };
+/* ---------- Auto-update links ---------- */
+function autoCfg(){if(!settings.auto_sources||!Array.isArray(settings.auto_sources.items))settings.auto_sources={enabled:true,items:[]};return settings.auto_sources}
+function autoRender(){
+ const c=autoCfg(),root=$('autoList');$('autoOn').checked=c.enabled!==false;root.innerHTML='';
+ if(!c.items.length){root.innerHTML='<div class="muted" style="margin:8px 0">No source saved yet.</div>';return}
+ c.items.forEach((it,i)=>{const row=document.createElement('div');row.className='item';const m=document.createElement('div');m.className='meta';const t=document.createElement('strong');t.textContent=it.url;t.style.wordBreak='break-all';const sm=document.createElement('small');sm.textContent=it.last?('Last update: '+new Date(it.last).toLocaleString()):'Not used yet';m.append(t,sm);const rm=document.createElement('button');rm.className='danger';rm.textContent='Remove';rm.onclick=async()=>{c.items.splice(i,1);await autoSaveSafe();autoRender()};row.append(m,rm);root.appendChild(row)});
+}
+async function autoSaveSafe(){try{await saveSettings()}catch(e){msg($('autoMsg'),'Could not save: '+e.message)}}
+async function autoAdd(url){
+ url=(url||'').trim();if(!/^https?:\/\//i.test(url))return msg($('autoMsg'),'Enter a full playlist link starting with http:// or https://');
+ const c=autoCfg();if(c.items.some(x=>x.url===url))return msg($('autoMsg'),'This source is already saved.',true);
+ c.items.push({url,added:Date.now()});await autoSaveSafe();autoRender();msg($('autoMsg'),'Source saved. Auto-update will use it.',true);
+}
+let autoBusy=false;
+async function autoRun(silent){
+ if(autoBusy)return;const c=autoCfg();if(c.enabled===false||!c.items.length){if(!silent)msg($('autoMsg'),'Add at least one source and keep Auto-update ON.');return}
+ autoBusy=true;const out=$('autoMsg');if(!silent)msg(out,'Updating… please wait',true);
+ let upd=0,checked=0,failedSrc=0;
+ try{
+  const map=new Map();
+  for(const it of c.items){
+   try{const r=await plFetchText(it.url);parseM3U(r.text).forEach(x=>{const k=plNorm(x.name);if(!k||!x.url)return;if(!map.has(k))map.set(k,[]);const a=map.get(k);if(!a.includes(x.url))a.push(x.url)});it.last=Date.now()}catch(_e){failedSrc++}
+  }
+  const now=new Date().toISOString();
+  for(const ch of channels){
+   const fresh0=map.get(plNorm(ch.name));if(!fresh0)continue;checked++;
+   const cur=(ch.stream_urls||[]).map(plUrlOf).filter(Boolean),fresh=fresh0.filter(u=>!cur.includes(u));
+   if(!fresh.length)continue;
+   const list=fresh.concat(cur).slice(0,6).map((u,i)=>({url:u,label:i?'Backup '+i:'Primary',priority:i+1,enabled:true}));
+   const {error}=await db.from('kp_channels').update({stream_urls:list,updated_at:now}).eq('id',ch.id);
+   if(!error){ch.stream_urls=list;upd++}
+  }
+  try{localStorage.setItem('kp-auto-last',String(Date.now()))}catch(_e){}
+  await autoSaveSafe();autoRender();
+  msg(out,'✅ '+upd+' channel(s) got new links ('+checked+' matched in the playlists)'+(failedSrc?' · '+failedSrc+' source(s) could not be loaded':'')+'.',true);
+ }catch(e){msg(out,'Update stopped: '+e.message)}
+ autoBusy=false;
+}
+$('autoOn').onchange=async()=>{autoCfg().enabled=$('autoOn').checked;await autoSaveSafe()};
+$('autoAddCur').onclick=()=>autoAdd($('plUrl').value);
+$('autoAddBtn').onclick=()=>{autoAdd($('autoAddUrl').value);$('autoAddUrl').value=''};
+$('autoRunNow').onclick=()=>autoRun(false);
+(function autoBoot(){
+ let tries=0;const iv=setInterval(()=>{
+  if(++tries>40){clearInterval(iv);return}
+  if(!channels.length||!settings)return;clearInterval(iv);
+  try{autoRender()}catch(_e){}
+  let last=0;try{last=Number(localStorage.getItem('kp-auto-last')||0)}catch(_e){}
+  if(Date.now()-last>3600000)autoRun(true);
+ },1500);
+})();
 /* ---------- Bulk playlist import ---------- */
 let plBulkIds=[];try{plBulkIds=JSON.parse(localStorage.getItem('kp-last-import')||'[]')}catch(_e){}
 function plBulkShow(){
