@@ -239,6 +239,31 @@
   if (!W.structuredClone) W.structuredClone = function(o) {
     return JSON.parse(JSON.stringify(o));
   };
+  (function() {
+    var D = W.document, EP = W.Element && Element.prototype;
+    if (!EP) return;
+    if (!EP.requestFullscreen && EP.webkitRequestFullscreen) EP.requestFullscreen = function() {
+      var r = this.webkitRequestFullscreen();
+      return r && r.then ? r : Promise.resolve();
+    };
+    if (!D.exitFullscreen && D.webkitExitFullscreen) D.exitFullscreen = function() {
+      var r = D.webkitExitFullscreen();
+      return r && r.then ? r : Promise.resolve();
+    };
+    if (!("fullscreenElement" in D) && "webkitFullscreenElement" in D) {
+      try {
+        O.defineProperty(D, "fullscreenElement", { get: function() {
+          return D.webkitFullscreenElement;
+        } });
+      } catch (e) {
+      }
+    }
+    D.addEventListener("webkitfullscreenchange", function() {
+      var ev = D.createEvent("Event");
+      ev.initEvent("fullscreenchange", true, false);
+      D.dispatchEvent(ev);
+    });
+  })();
   function dog() {
     var r = document.getElementById("channelRows");
     if (!r) return;
@@ -6593,14 +6618,16 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   if (!on) return;
   document.documentElement.classList.add("kp-tv");
   var DIRS = { ArrowLeft: "l", ArrowRight: "r", ArrowUp: "u", ArrowDown: "d" };
-  var DIRCODE = { 37: "l", 39: "r", 38: "u", 40: "d" };
+  var DIRCODE = { 37: "l", 39: "r", 38: "u", 40: "d", 21: "l", 22: "r", 19: "u", 20: "d" };
   var SEL = 'button,a[href],input:not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"])';
   function shown(el) {
     if (el.disabled || el.hidden) return false;
     var r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) return false;
-    var cs = getComputedStyle(el);
-    return cs.visibility !== "hidden" && cs.display !== "none" && cs.pointerEvents !== "none";
+    return r.width >= 2 && r.height >= 2;
+  }
+  function near(el) {
+    var r = el.getBoundingClientRect(), h = window.innerHeight;
+    return r.bottom > -h * 0.6 && r.top < h * 1.6;
   }
   function topModal() {
     var c = [].slice.call(document.querySelectorAll(".kp-age-gate,[role=dialog][aria-modal=true],.kp-ad-wrap,.kp-ad-gate,.category-modal-backdrop"));
@@ -6617,6 +6644,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     var root = topModal() || fsEl() || document;
     return [].slice.call(root.querySelectorAll(SEL)).filter(shown);
   }
+  function focusablesNear() {
+    return focusables().filter(near);
+  }
   function go(el) {
     try {
       el.focus({ preventScroll: true });
@@ -6628,8 +6658,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     } catch (e) {
     }
   }
-  function move(dir) {
-    var cur = document.activeElement, list = focusables();
+  function move(dir, all) {
+    var cur = document.activeElement, list = all ? focusables() : focusablesNear();
+    if (cur && cur !== document.body && list.indexOf(cur) < 0 && !all) list.push(cur);
     if (!list.length) return false;
     if (!cur || cur === document.body || list.indexOf(cur) < 0) {
       var base = cur && cur !== document.body ? cur.getBoundingClientRect() : null;
@@ -6671,7 +6702,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       go(best);
       return true;
     }
-    return false;
+    return all ? false : move(dir, true);
   }
   function zap(step) {
     var cards = [].slice.call(document.querySelectorAll(".channel-card")).filter(function(c) {
@@ -6732,6 +6763,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       st.classList.add("controls-hidden");
     }, 5e3);
   }
+  var perf = document.createElement("style");
+  perf.textContent = "html.kp-tv *,html.kp-tv *:before,html.kp-tv *:after{animation:none!important;transition:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important;will-change:auto!important}html.kp-tv .kp-buffer i{animation:kpSpin .8s linear infinite!important}html.kp-tv :focus{outline:4px solid #fff!important;outline-offset:2px}html.kp-tv .kp-hero-img{transform:none!important}html.kp-tv html,html.kp-tv body{scroll-behavior:auto!important}";
+  document.head.appendChild(perf);
   var css = document.createElement("style");
   css.textContent = ".kp-osd{position:absolute;top:4%;left:4%;z-index:60;max-width:80%;padding:10px 20px;border-radius:10px;background:rgba(0,0,0,.78);color:#fff;font:700 26px/1.3 Arial,sans-serif;pointer-events:none;opacity:0;transition:opacity .25s}.kp-osd.on{opacity:1}.kp-osd b{color:#e50914;margin-right:12px}.kp-osd small{display:block;font:400 15px Arial;opacity:.8}";
   document.head.appendChild(css);
@@ -6915,6 +6949,13 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         e.preventDefault();
       }
       return;
+    }
+    var stg = stageEl();
+    if (!fsEl() && stg && el && (el === stg || stg.contains(el) && !(tools && tools.contains(el))) && (dir === "u" || dir === "d") && el.id === "stageTapToggle") {
+      if (zap(dir === "d" ? 1 : -1)) {
+        e.preventDefault();
+        return;
+      }
     }
     if (fsEl() && tools && tools.contains(el) && dir === "u") {
       var st = document.getElementById("stageTapToggle");
