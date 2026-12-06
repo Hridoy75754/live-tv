@@ -5270,6 +5270,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const markPlaying = () => {
       if (!isCurrent() || failed) return;
       played = true;
+      setTimeout(() => {
+        try {
+          switchToProxy("short");
+        } catch (_e) {
+        }
+      }, 3500);
       try {
         lastChannel.__retriedAll = false;
         lastChannel.__autoTried = false;
@@ -5288,6 +5294,29 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (failedIndices.size) reportStreamHealth("degraded");
       $("playState").textContent = "Playing live";
       $("statusLine").textContent = "";
+    };
+    const switchToProxy = (why) => {
+      if (failed || !isCurrent() || /\+[pq]$/.test(curKind)) return false;
+      const d = video.duration;
+      if (!(isFinite(d) && d > 0 && d < 900)) return false;
+      const ix = kinds.findIndex((k) => /\+[pq]$/.test(k));
+      if (ix < 0) return false;
+      try {
+        kpProxyPrefSet(url, kinds[ix].slice(-1));
+      } catch (_e) {
+      }
+      played = false;
+      kindPos = ix;
+      destroyEngines();
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      clearTimeout(connectTimer);
+      clearTimeout(stallTimer);
+      connectTimer = setTimeout(fail, kindTimeout(kinds[kindPos]));
+      $("playState").textContent = "Switching to the full stream\u2026";
+      startKind(kinds[kindPos]);
+      return true;
     };
     const reconnect = (why) => {
       if (failed || !isCurrent()) return;
@@ -5341,7 +5370,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }, 3e3);
     };
     video.onended = () => {
-      if (played && isCurrent() && !failed) failOrReconnect();
+      if (played && isCurrent() && !failed) {
+        if (switchToProxy("ended")) return;
+        failOrReconnect();
+      }
     };
     video.onplaying = markPlaying;
     video.onwaiting = () => {
