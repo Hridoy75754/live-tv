@@ -530,7 +530,8 @@ function testKinds(url){
 function testAttempt(v,kind,src,limit,tok){
  return new Promise(resolve=>{
   let done=false,tm=null;
-  const good=()=>fin(true,'');
+  let chk=false;
+  const good=()=>{if(chk||done)return;chk=true;if(kind==='native')return fin(true,'');setTimeout(()=>{if(done)return;const d=v.duration;if(isFinite(d)&&d>0&&d<900)fin(false,'only a short clip ('+Math.round(d)+'s) \u2014 looks like a promo, not the live channel');else fin(true,'')},1500)};
   const fin=(ok,why)=>{if(done)return;done=true;clearTimeout(tm);v.removeEventListener('loadeddata',good);v.removeEventListener('canplay',good);if(!ok&&!tok.cancelled)testCleanup(v);resolve({ok,why})};
   tok.cancel=()=>fin(false,'cancelled');
   tm=setTimeout(()=>fin(false,'timeout'),limit);
