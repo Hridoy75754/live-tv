@@ -4876,13 +4876,55 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
   }
   const KP_PROXY_URL = "https://kp-proxy.stlovehistory.workers.dev";
+  const KP_PROXY_POOL = ["https://kp-proxy.stlovehistory.workers.dev", "https://kp-proxy.momotaz7512.workers.dev"];
+  let kpPoolDead = {};
+  try {
+    kpPoolDead = JSON.parse(sessionStorage.getItem("kp-pool-dead") || "{}");
+  } catch (_e) {
+  }
+  const kpPoolSeed = Math.floor(Math.random() * 1e3);
+  function kpPoolList() {
+    let l = KP_PROXY_POOL.slice();
+    try {
+      const x = siteSettings && siteSettings.player && siteSettings.player.proxy_pool;
+      if (x) String(x).split(/[\s,]+/).forEach((v) => {
+        if (/^https?:\/\//.test(v)) l.push(v);
+      });
+    } catch (_e) {
+    }
+    return l.map((v) => v.trim().replace(/\/+$/, "")).filter((v, i, a) => v && a.indexOf(v) === i);
+  }
+  function kpPoolProbe() {
+    const l = kpPoolList();
+    if (l.length < 2) return;
+    l.forEach((b) => {
+      if (kpPoolDead[b] && Date.now() - kpPoolDead[b] < 6e5) return;
+      fetch(b + "/", { cache: "no-store" }).then((r) => {
+        if (r.status === 429 || r.status === 503 || r.status === 1027) kpPoolDead[b] = Date.now();
+        else delete kpPoolDead[b];
+        try {
+          sessionStorage.setItem("kp-pool-dead", JSON.stringify(kpPoolDead));
+        } catch (_e) {
+        }
+      }).catch(() => {
+      });
+    });
+  }
+  try {
+    setTimeout(kpPoolProbe, 1500);
+    setInterval(kpPoolProbe, 3e5);
+  } catch (_e) {
+  }
   function kpProxyBase() {
     let b = "";
     try {
       b = siteSettings && siteSettings.player && siteSettings.player.proxy_url || "";
     } catch (_e) {
     }
-    return String(b || KP_PROXY_URL || "").trim().replace(/\/+$/, "");
+    if (b) return String(b).trim().replace(/\/+$/, "");
+    const l = kpPoolList().filter((v) => !(kpPoolDead[v] && Date.now() - kpPoolDead[v] < 6e5));
+    const a = l.length ? l : kpPoolList();
+    return String(a.length ? a[kpPoolSeed % a.length] : KP_PROXY_URL || "").trim().replace(/\/+$/, "");
   }
   function proxifyUrl(u, second) {
     const b = second ? kpProxyBase2() : kpProxyBase();
