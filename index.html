@@ -3826,11 +3826,54 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   function keyName(name) {
     return String(name || "").toLowerCase().replace(/\s*\[(?:backup\s*\d+)\]\s*$/i, "").replace(/\s*\((?:\d{3,4}p|hd|sd|fhd|uhd|4k)\)\s*$/i, "").replace(/\s+(?:hd|fhd|uhd|4k|576p|480p|720p|1080p)$/i, "").replace(/[^a-z0-9]+/g, " ").trim();
   }
+  const KP_LANG = "hindi|bangla|bengali|english|tamil|telugu|malayalam|kannada|urdu|punjabi|marathi|bhojpuri|gujarati|korean|chinese|japanese|thai|turkish|arabic|russian|spanish|french|dual audio|multi audio|original";
+  const KP_LANG_NAMES = { bengali: "Bangla", "dual audio": "Dual Audio", "multi audio": "Multi Audio" };
+  function kpIsMovieGroup(g) {
+    return /movie|film|cinema/i.test(String(g || ""));
+  }
+  function kpMovieSplit(name) {
+    let n = String(name || ""), lang = "", dub = false;
+    const grab = (m, l, d) => {
+      if (!lang) {
+        lang = String(l || "").toLowerCase().replace(/\s+/g, " ").trim();
+        dub = !!d;
+      }
+      return " ";
+    };
+    n = n.replace(new RegExp("[\\(\\[\\{]\\s*(" + KP_LANG + ")\\s*(dubbed|dub|version|audio)?\\s*[\\)\\]\\}]", "i"), (m, l, d) => grab(m, l, d || /dub/i.test(m)));
+    n = n.replace(new RegExp("\\b(" + KP_LANG + ")\\s+(dubbed|dub|version)\\b", "i"), (m, l, d) => grab(m, l, /dub/i.test(d)));
+    n = n.replace(new RegExp("\\s*[-\u2013|:]\\s*(" + KP_LANG + ")\\s*$", "i"), (m, l) => grab(m, l, false));
+    n = n.replace(/\b(dubbed|dub)\b/i, (m) => {
+      if (!lang) dub = true;
+      return " ";
+    });
+    if (!lang && !dub) return { base: String(name || ""), label: "" };
+    const base = n.replace(/[\(\[\{]\s*[\)\]\}]/g, " ").replace(/\s+/g, " ").replace(/[\s\-\u2013|:,]+$/, "").trim();
+    let label = lang ? KP_LANG_NAMES[lang] || lang.replace(/^./, (c) => c.toUpperCase()) : "";
+    if (dub) label = label ? label + " Dub" : "Dub";
+    return { base: base || String(name || ""), label };
+  }
   function normalize(item, index = 0) {
     let urls = Array.isArray(item.urls) ? item.urls : [item.url];
-    urls = [...new Set(urls.map(safeUrl).filter(Boolean))];
+    const rawLabels = Array.isArray(item.labels) ? item.labels : [];
+    const seenU = /* @__PURE__ */ new Set(), labels = [], urlsOut = [];
+    urls.forEach((u, i) => {
+      const su = safeUrl(u);
+      if (!su || seenU.has(su)) return;
+      seenU.add(su);
+      urlsOut.push(su);
+      labels.push(rawLabels[i] || "");
+    });
+    urls = urlsOut;
     if (!urls.length) return null;
-    return { id: item.id || String(index) + "-" + keyName(item.name), name: String(item.name || "Unnamed channel").replace(/\s*\[Backup\s*\d+\]\s*$/i, "").trim().slice(0, 160) || "Unnamed channel", urls, url: urls[0], logo: safeUrl(item.logo || ""), group: String(item.group || "Other").trim().slice(0, 100) || "Other", country: String(item.country || "").trim().slice(0, 80), folder: String(item.folder || "").trim().slice(0, 100) };
+    if (kpIsMovieGroup(item.group)) {
+      const sp = kpMovieSplit(item.name);
+      if (sp.label) {
+        item = Object.assign({}, item, { name: sp.base });
+        for (let i = 0; i < labels.length; i++) if (!labels[i]) labels[i] = sp.label;
+      }
+    }
+    return { labels: kpIsMovieGroup(item.group) ? labels : void 0, id: item.id || String(index) + "-" + keyName(item.name), name: String(item.name || "Unnamed channel").replace(/\s*\[Backup\s*\d+\]\s*$/i, "").trim().slice(0, 160) || "Unnamed channel", urls, url: urls[0], logo: safeUrl(item.logo || ""), group: String(item.group || "Other").trim().slice(0, 100) || "Other", country: String(item.country || "").trim().slice(0, 80), folder: String(item.folder || "").trim().slice(0, 100) };
   }
   function groupEntries(items) {
     const output = [], byKey = /* @__PURE__ */ new Map();
@@ -3840,8 +3883,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const key = keyName(channel.name) + "|" + String(channel.group || "").trim().toLowerCase() + "|" + String(channel.folder || "").toLowerCase();
       if (byKey.has(key)) {
         const old = byKey.get(key);
-        channel.urls.forEach((url) => {
-          if (!old.urls.includes(url)) old.urls.push(url);
+        channel.urls.forEach((url, ui) => {
+          if (!old.urls.includes(url)) {
+            old.urls.push(url);
+            if (old.labels) old.labels.push(channel.labels && channel.labels[ui] || "");
+          }
         });
         if (!old.logo && channel.logo) old.logo = channel.logo;
         if (old.group === "Other" && channel.group !== "Other") old.group = channel.group;
@@ -5237,6 +5283,13 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   window.addEventListener("resize", () => {
     if (kpFloating) kpApplyFloatSize();
   });
+  function kpStreamLabel(i) {
+    const ch = lastChannel, L = ch && ch.labels;
+    if (!L || !L.some((x) => x)) return "Stream " + (i + 1);
+    let t = L[i] || "Original", n = 0;
+    for (let k = 0; k <= i; k++) if ((L[k] || "Original") === t) n++;
+    return n > 1 ? t + " " + n : t;
+  }
   function renderStreamPicker(activeIdx) {
     const box = $("streamPicker");
     if (!box) return;
@@ -5252,7 +5305,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       const b = document.createElement("button");
       b.type = "button";
       b.className = "stream-btn" + (i === activeIdx ? " active" : "") + (failedIndices.has(i) ? " failed" : "");
-      b.textContent = "Stream " + (i + 1);
+      b.textContent = kpStreamLabel(i);
       b.dataset.index = String(i);
       b.setAttribute("aria-pressed", i === activeIdx ? "true" : "false");
       b.onclick = () => selectStream(i);
@@ -5377,6 +5430,13 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (failed || !isCurrent() || /\+[pq]$/.test(curKind)) return false;
       const d = video.duration;
       if (!(isFinite(d) && d > 0 && d < 900)) return false;
+      try {
+        if (hls) {
+          const lv = hls.levels && hls.levels[hls.currentLevel >= 0 ? hls.currentLevel : 0], det = lv && lv.details;
+          if (!det || det.live !== false) return false;
+        }
+      } catch (_e) {
+      }
       const ix = kinds.findIndex((k) => /\+[pq]$/.test(k));
       if (ix < 0) return false;
       try {
@@ -5398,6 +5458,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     };
     const reconnect = (why) => {
       if (failed || !isCurrent()) return;
+      if (played && video.paused) return;
       if (reconnects >= 3) {
         fail();
         return;
@@ -5421,7 +5482,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const armStall = () => {
       clearTimeout(stallTimer);
       if (played) stallTimer = setTimeout(() => {
-        if (isCurrent() && video.readyState < 3) reconnect("stall");
+        if (isCurrent() && !video.paused && video.readyState < 3) reconnect("stall");
       }, 15e3);
     };
     let wd = null, wdLast = -1, wdSince = 0, stableT = null;
@@ -6789,6 +6850,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
             folder: row.folder,
             country: row.country,
             logo: row.logo_url,
+            labels: Array.isArray(row.stream_urls) ? row.stream_urls.map((s, i) => typeof s === "string" ? { url: s, priority: i + 1, enabled: true } : __spreadProps(__spreadValues({}, s), { priority: Number(s.priority || i + 1) })).filter((s) => s.url && s.enabled !== false).sort((a, b) => a.priority - b.priority).map((s) => String(s.label || "").trim()) : [],
             urls: Array.isArray(row.stream_urls) ? row.stream_urls.map((s, i) => typeof s === "string" ? { url: s, priority: i + 1, enabled: true } : __spreadProps(__spreadValues({}, s), { priority: Number(s.priority || i + 1) })).filter((s) => s.url && s.enabled !== false).sort((a, b) => a.priority - b.priority).map((s) => s.url) : []
           })));
           try {
