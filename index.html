@@ -3646,6 +3646,7 @@ html.kp-pfs-on body{overflow:hidden!important}
       <button type="button" class="tool-icon" id="screenFullscreen" title="Fullscreen" aria-label="Fullscreen">⛶</button>
     </div>
   </div>
+  <div id="kpMovieTimeline" hidden style="display:flex;align-items:center;gap:8px;padding:5px 12px 10px;background:#080808;color:#ddd;font-size:11px"><span id="kpMovieElapsed">00:00</span><input id="kpMovieSeek" aria-label="Movie timeline" type="range" min="0" max="1000" value="0" step="1" style="flex:1;min-width:0;accent-color:var(--red)"><span id="kpMovieDuration">00:00</span></div>
   <div class="player-bottom"><span id="playState">Ready to play</span><button class="mini-btn" id="stopBtn" type="button">Stop</button></div>
   <div class="stream-picker" id="streamPicker" hidden aria-label="Stream selection"></div>
 </div>
@@ -3666,7 +3667,7 @@ html.kp-pfs-on body{overflow:hidden!important}
   </section>
 </div>
 <nav class="mobile-dock" aria-label="Quick navigation"><button type="button" class="dock-item active" data-dock="home"><span>⌂</span><small>Home</small></button><button type="button" class="dock-item" data-dock="live"><span>▣</span><small>Live TV</small></button><button type="button" class="dock-item" data-dock="search"><span>⌕</span><small>Search</small></button><button type="button" class="dock-item" data-dock="favorites"><span>♡</span><small>Favorites</small></button><button type="button" class="dock-item" data-dock="categories"><span>☷</span><small>Categories</small></button></nav>
-<footer class="site-footer"><div class="footer-inner"><span id="footerCopyright">© KP Live TV · Your world, in one place.</span><span id="socialLinks" class="social-links"></span><span id="kpApkFoot" hidden><a href="#" rel="noopener" style="color:inherit;text-decoration:none">⬇ Android App (APK)</a></span><span><a href="./admin.html" style="color:inherit;text-decoration:none">Admin</a></span><span>Playback depends on stream availability and provider restrictions. Use only streams you are authorized to access or distribute.</span></div></footer>
+<footer class="site-footer"><div class="footer-inner"><span id="footerCopyright">© KP Live TV · Your world, in one place.</span><span id="socialLinks" class="social-links"></span><span id="kpApkFoot" hidden><a href="#" rel="noopener" style="color:inherit;text-decoration:none">⬇ Android App (APK)</a></span><span id="footerAdminLink" hidden><a href="./admin.html" style="color:inherit;text-decoration:none">Admin</a></span><span>Playback depends on stream availability and provider restrictions. Use only streams you are authorized to access or distribute.</span></div></footer>
 
 
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://nsmcswuqtmqverfgthhf.supabase.co" crossorigin><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -3785,6 +3786,23 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var _a, _b, _c;
   const $ = (id) => document.getElementById(id), video = $("video");
   let channels = [], activeId = null, hls = null, mpegtsPlayer = null, sourceIndex = 0, attempted = /* @__PURE__ */ new Set(), failedIndices = /* @__PURE__ */ new Set(), lastChannel = null, videoZoom = 1, screenFit = "contain", db = null, trendingItems = [], siteSettings = {}, managedCategories = [], notificationItems = [], autoMutedStart = false;
+
+  const kpMovieProgressKey = "kp-movie-progress-v1";
+  const kpFmtTime = (n) => { n = Math.max(0, Math.floor(Number(n)||0)); const h=Math.floor(n/3600), m=Math.floor(n%3600/60), sec=n%60; return h ? String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0") : String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"); };
+  const kpIsMovie = (c) => !!c && /movie|film|cinema/i.test(String(c.group||"")+" "+String(c.category||"")) && !isAdultChannel(c);
+  function kpSaveMovieProgress() {
+    if (!kpIsMovie(lastChannel) || !isFinite(video.duration) || video.duration <= 0) return;
+    try { const all=JSON.parse(localStorage.getItem(kpMovieProgressKey)||"{}"); all[String(lastChannel.id)]={position:video.currentTime,duration:video.duration,updated:Date.now()}; localStorage.setItem(kpMovieProgressKey,JSON.stringify(all)); } catch(e) {}
+  }
+  function kpMovieTimelineUpdate() {
+    const box=$("kpMovieTimeline"); if (!box) return;
+    const on=kpIsMovie(lastChannel) && isFinite(video.duration) && video.duration>0; box.hidden=!on; box.style.display=on?"flex":"none";
+    if (!on) return;
+    $("kpMovieElapsed").textContent=kpFmtTime(video.currentTime); $("kpMovieDuration").textContent=kpFmtTime(video.duration);
+    if (document.activeElement !== $("kpMovieSeek")) $("kpMovieSeek").value=String(Math.round(video.currentTime/video.duration*1000));
+  }
+  ["timeupdate","durationchange","loadedmetadata","play","pause","ended"].forEach(ev=>video.addEventListener(ev,()=>{kpMovieTimelineUpdate(); if(ev==="timeupdate") kpSaveMovieProgress();}));
+  $("kpMovieSeek").addEventListener("input",()=>{ if(kpIsMovie(lastChannel)&&isFinite(video.duration)) { video.currentTime=(Number($("kpMovieSeek").value)/1000)*video.duration; kpMovieTimelineUpdate(); }});
   function say(message) {
     $("playState").textContent = message;
   }
@@ -4139,6 +4157,19 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     const root = $("trendingRows");
     if (!root) return;
     root.innerHTML = "";
+    // Continue Watching: local per-browser movie progress only; Adult Zone is always excluded.
+    try {
+      const saved = JSON.parse(localStorage.getItem("kp-movie-progress-v1") || "{}");
+      const resume = Object.keys(saved).map((id) => ({ channel: channels.find((c) => String(c.id) === id), data: saved[id] }))
+        .filter((x) => x.channel && !isAdultChannel(x.channel) && /movie|film|cinema/i.test(String(x.channel.group || "") + " " + String(x.channel.category || "")) && x.data && x.data.position > 5 && (!x.data.duration || x.data.position < x.data.duration - 15));
+      if (resume.length) {
+        const section = document.createElement("section"); section.className = "category-row";
+        const title = document.createElement("h2"); title.className = "trending-main-title"; title.textContent = "Continue Watching"; section.appendChild(title);
+        const rail = document.createElement("div"); rail.className = "rail trending-rail"; rail.setAttribute("aria-label", "Continue Watching");
+        resume.sort((x,y) => (y.data.updated || 0) - (x.data.updated || 0)).slice(0,20).forEach((x) => { const card = makeCard(x.channel, "Continue Watching"); card.addEventListener("click", () => { window.__kpResumeMovie = { id:String(x.channel.id), position:Number(x.data.position)||0 }; }, true); rail.appendChild(card); });
+        section.appendChild(rail); root.appendChild(section);
+      }
+    } catch (e) {}
     const cfg = eventsConfig();
     if (cfg.enabled === false) return;
     if ($("category").value !== kpHomeCategory || $("search").value.trim()) return;
@@ -4638,6 +4669,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     stop();
     playbackToken++;
     lastChannel = channel;
+    if (window.__kpResumeMovie && String(window.__kpResumeMovie.id) === String(channel.id) && kpIsMovie(channel)) {
+      const resumeAt = Number(window.__kpResumeMovie.position)||0; window.__kpResumeMovie = null;
+      const onMeta = () => { video.removeEventListener("loadedmetadata", onMeta); if (resumeAt > 5 && isFinite(video.duration) && resumeAt < video.duration-10) { try { video.currentTime = resumeAt; } catch(e) {} } };
+      video.addEventListener("loadedmetadata", onMeta);
+    }
     try {
       channel.__retriedAll = false;
     } catch (_e) {
@@ -6873,10 +6909,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (sw) sw.hidden = true;
     }
     if (navSettings.show_category_select === false) $("category").hidden = true;
-    const adminLabel = (_e = siteSettings.footer) == null ? void 0 : _e.admin_label;
-    if (adminLabel) {
-      const al = document.querySelector(".footer-inner a");
-      if (al) al.textContent = adminLabel;
+    const footerCfg = siteSettings.footer || {};
+    const adminWrap = $("footerAdminLink");
+    if (adminWrap) {
+      adminWrap.hidden = footerCfg.show_admin_link !== false;
+      const al = adminWrap.querySelector("a");
+      if (al && footerCfg.admin_label) al.textContent = footerCfg.admin_label;
     }
     const footer = (_f = siteSettings.footer) == null ? void 0 : _f.text;
     if (footer) {
