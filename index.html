@@ -6850,8 +6850,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
             folder: row.folder,
             country: row.country,
             logo: row.logo_url,
-            labels: Array.isArray(row.stream_urls) ? row.stream_urls.map((s, i) => typeof s === "string" ? { url: s, priority: i + 1, enabled: true } : __spreadProps(__spreadValues({}, s), { priority: Number(s.priority || i + 1) })).filter((s) => s.url && s.enabled !== false).sort((a, b) => a.priority - b.priority).map((s) => String(s.label || "").trim()) : [],
-            urls: Array.isArray(row.stream_urls) ? row.stream_urls.map((s, i) => typeof s === "string" ? { url: s, priority: i + 1, enabled: true } : __spreadProps(__spreadValues({}, s), { priority: Number(s.priority || i + 1) })).filter((s) => s.url && s.enabled !== false).sort((a, b) => a.priority - b.priority).map((s) => s.url) : []
+            labels: Array.isArray(row.stream_urls) ? row.stream_urls.map((s, i) => typeof s === "string" ? { url: s, priority: i + 1, enabled: true } : __spreadProps(__spreadValues({}, s), { priority: Number(s.priority || i + 1) })).filter((s) => s.url && s.enabled !== false && s.app_only !== true).sort((a, b) => a.priority - b.priority).map((s) => String(s.label || "").trim()) : [],
+            urls: Array.isArray(row.stream_urls) ? row.stream_urls.map((s, i) => typeof s === "string" ? { url: s, priority: i + 1, enabled: true } : __spreadProps(__spreadValues({}, s), { priority: Number(s.priority || i + 1) })).filter((s) => s.url && s.enabled !== false && s.app_only !== true).sort((a, b) => a.priority - b.priority).map((s) => s.url) : []
           })));
           try {
             localStorage.setItem("kp-channel-cache-v1", JSON.stringify(mapped));
