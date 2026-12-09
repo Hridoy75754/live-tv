@@ -1457,7 +1457,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   function esc(s) {
     return String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   }
-  function addStreamField(value = "", label = "") {
+  function addStreamField(value = "", label = "", appOnly = false) {
     const root = $("streamUrlFields"), wrap = document.createElement("div");
     wrap.className = "panel stream-url-row";
     wrap.style.cssText = "padding:12px;margin:8px 0;border:1px solid #38383e";
@@ -1482,7 +1482,15 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     input.placeholder = "https://example.com/live.m3u8";
     input.value = value || "";
     input.setAttribute("aria-label", "Stream URL " + idx);
-    wrap.append(head, input);
+    const hideLbl = document.createElement("label");
+    hideLbl.className = "check";
+    hideLbl.style.cssText = "margin-top:8px;display:flex;gap:8px;align-items:center";
+    const hideBox = document.createElement("input");
+    hideBox.type = "checkbox";
+    hideBox.className = "stream-apponly-input";
+    hideBox.checked = !!appOnly;
+    hideLbl.append(hideBox, document.createTextNode(" \uD83D\uDE48 Hide from website \u2014 works only in the Android apps"));
+    wrap.append(head, input, hideLbl);
     root.append(wrap);
     refreshStreamLabels();
   }
@@ -1505,7 +1513,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     $("chLogo").value = (c == null ? void 0 : c.logo_url) || "";
     $("chLogoFile").value = "";
     $("streamUrlFields").innerHTML = "";
-    ((c == null ? void 0 : c.stream_urls) || []).forEach((s) => addStreamField(typeof s === "string" ? s : s.url || ""));
+    ((c == null ? void 0 : c.stream_urls) || []).forEach((s) => addStreamField(typeof s === "string" ? s : s.url || "", "", typeof s === "object" && s !== null && s.app_only === true));
     if (!$("streamUrlFields").children.length) addStreamField();
     $("chActive").checked = (c == null ? void 0 : c.is_active) !== false;
     $("channelEditor").classList.remove("hidden");
@@ -1552,7 +1560,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       msg($("channelMsg"), "Channel ID must use lowercase English letters, numbers and hyphens.");
       return;
     }
-    const urls = [...document.querySelectorAll(".stream-url-input")].map((x) => x.value.trim()).filter(Boolean).map((url, i) => ({ url, label: i ? "Backup " + i : "Primary", priority: i + 1, enabled: true }));
+    const urls = [...document.querySelectorAll("#streamUrlFields .stream-url-row")].map((row) => ({ url: row.querySelector(".stream-url-input").value.trim(), app: !!(row.querySelector(".stream-apponly-input") || {}).checked })).filter((x) => x.url).map((x, i) => {
+      const o = { url: x.url, label: i ? "Backup " + i : "Primary", priority: i + 1, enabled: true };
+      if (x.app) o.app_only = true;
+      return o;
+    });
     if (!urls.length) {
       msg($("channelMsg"), "Add at least one Stream URL.");
       return;
@@ -2633,7 +2645,14 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         setTimeout(() => {
           if (done) return;
           const d = v.duration;
-          if (isFinite(d) && d > 0 && d < 900) fin(false, "only a short clip (" + Math.round(d) + "s) \u2014 looks like a promo, not the live channel");
+          let liveHls = false;
+          try {
+            const hh = v.__eng && v.__eng.hls;
+            const det = hh && hh.levels && hh.levels[hh.currentLevel >= 0 ? hh.currentLevel : 0] && hh.levels[hh.currentLevel >= 0 ? hh.currentLevel : 0].details;
+            liveHls = !!det && det.live !== false;
+          } catch (_e3) {
+          }
+          if (!liveHls && isFinite(d) && d > 0 && d < 900) fin(false, "only a short clip (" + Math.round(d) + "s) \u2014 looks like a promo, not the live channel");
           else fin(true, "");
         }, 1500);
       };
@@ -3656,7 +3675,12 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         checked++;
         const cur = (ch.stream_urls || []).map(plUrlOf).filter(Boolean), fresh = fresh0.filter((u) => !cur.includes(u));
         if (!fresh.length) continue;
-        const list = fresh.concat(cur).slice(0, 6).map((u, i) => ({ url: u, label: i ? "Backup " + i : "Primary", priority: i + 1, enabled: true }));
+        const appOnlySet = new Set((ch.stream_urls || []).filter((s) => s && typeof s === "object" && s.app_only === true).map(plUrlOf));
+        const list = fresh.concat(cur).slice(0, 6).map((u, i) => {
+          const o = { url: u, label: i ? "Backup " + i : "Primary", priority: i + 1, enabled: true };
+          if (appOnlySet.has(u)) o.app_only = true;
+          return o;
+        });
         const { error } = await db.from("kp_channels").update({ stream_urls: list, updated_at: now }).eq("id", ch.id);
         if (!error) {
           ch.stream_urls = list;
