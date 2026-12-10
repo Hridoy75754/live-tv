@@ -3623,6 +3623,14 @@ html.kp-pfs-on body{overflow:hidden!important}
 </style>
 <section class="player-section" id="home" aria-label="KP Live TV player">
   <div class="player-container">
+<div class="kp-dl" id="kpDlStrip">
+  <div class="kp-dl-t">📲 Download App</div>
+  <div class="kp-dl-b">
+    <a class="kp-dl-box" id="kpDlMobile" href="https://github.com/Hridoy75754/live-tv/releases/download/app-latest/KP-Live-Mobile.apk" rel="noopener"><span class="kp-dl-i">📱</span><span><b>Mobile</b><small>Android phone / tablet</small></span></a>
+    <a class="kp-dl-box" id="kpDlTv" href="https://github.com/Hridoy75754/live-tv/releases/download/app-latest/KP-Live-TV.apk" rel="noopener"><span class="kp-dl-i">📺</span><span><b>TV</b><small>Android TV / TV box</small></span></a>
+  </div>
+</div>
+<style>.kp-dl{margin:0 0 12px;padding:10px 12px;background:var(--surface,#1d1d1f);border:1px solid var(--border,#303033);border-radius:12px}.kp-dl[hidden]{display:none}.kp-dl-t{font-weight:800;font-size:14px;color:var(--text,#f7f2f2);margin-bottom:8px}.kp-dl-b{display:flex;gap:10px}.kp-dl-box{flex:1;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surface2,#292929);border:1px solid var(--red,#f04444);color:var(--text,#f7f2f2);text-decoration:none}.kp-dl-box:hover{background:var(--red,#f04444);color:#fff}.kp-dl-i{font-size:26px}.kp-dl-box b{display:block;font-size:15px}.kp-dl-box small{display:block;font-size:11px;opacity:.75}@media(max-width:480px){.kp-dl-box{padding:8px;gap:6px}.kp-dl-i{font-size:22px}.kp-dl-box b{font-size:14px}.kp-dl-box small{font-size:10px}}</style>
 <div class="hero-player" id="playerPanel">
   <div class="player-top">
     <div class="now"><strong id="nowTitle">Choose a channel to start watching</strong><small id="nowGroup">Your live entertainment hub</small></div>
@@ -6751,6 +6759,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   } catch (_e) {
   }
   (() => {
+    const ds = $("kpDlStrip");
+    if (ds && kpIsInstalled()) ds.hidden = true;
     const f = $("kpApkFoot");
     if (f && !kpIsInstalled()) {
       f.hidden = false;
