@@ -3792,6 +3792,56 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   "use strict";
   var _a, _b, _c;
   const $ = (id) => document.getElementById(id), video = $("video");
+  const KP_WM_ANIMS = [["letters", "Letter by letter (K, P, L, I, V, E)"], ["pop", "Letters pop in"], ["slide", "Letters slide in"], ["shine", "Shine sweep"], ["breathe", "Breathing fade"], ["glow", "Neon glow pulse"], ["fade", "Fade in and out"], ["static", "Static (no animation)"]];
+  function kpWmStyle() {
+    if (document.getElementById("kpWmCss")) return;
+    const st = document.createElement("style");
+    st.id = "kpWmCss";
+    st.textContent = ".kpwm{position:absolute;z-index:6;pointer-events:none;display:flex;align-items:center;gap:.4em;font:900 var(--s,22px)/1 system-ui,-apple-system,sans-serif;letter-spacing:.1em;color:var(--c,#fff);opacity:var(--o,.85);text-shadow:0 2px 6px rgba(0,0,0,.85);user-select:none}.kpwm-tl{top:12px;left:14px}.kpwm-tr{top:12px;right:14px}.kpwm-bl{bottom:54px;left:14px}.kpwm-br{bottom:54px;right:14px}.kpwm .wd{width:.45em;height:.45em;border-radius:50%;background:#e50914;box-shadow:0 0 8px #e50914;animation:wmD 1.2s infinite}.kpwm .wc{display:inline-block;white-space:pre}.kpwm-a-letters .wc{animation:wmL var(--T,8s) infinite backwards}.kpwm-a-pop .wc{animation:wmP var(--T,8s) infinite backwards}.kpwm-a-slide .wc{animation:wmS var(--T,8s) infinite backwards}.kpwm-a-shine{filter:drop-shadow(0 2px 4px rgba(0,0,0,.8));text-shadow:none}.kpwm-a-shine .wt{background:linear-gradient(110deg,var(--c,#fff) 38%,#ffd54a 50%,var(--c,#fff) 62%);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:wmSh 3s linear infinite}.kpwm-a-breathe .wt{animation:wmB 3s ease-in-out infinite}.kpwm-a-glow .wt{animation:wmG 2s ease-in-out infinite}.kpwm-a-fade .wt{animation:wmF var(--T,8s) infinite}@keyframes wmD{50%{opacity:.25}}@keyframes wmL{0%{opacity:0;transform:translateY(10px)}5%{opacity:1;transform:none}80%{opacity:1}92%,100%{opacity:0}}@keyframes wmP{0%{opacity:0;transform:scale(.2)}4%{opacity:1;transform:scale(1.4)}8%{transform:scale(1)}80%{opacity:1}92%,100%{opacity:0}}@keyframes wmS{0%{opacity:0;transform:translateX(-18px)}5%{opacity:1;transform:none}80%{opacity:1}92%,100%{opacity:0}}@keyframes wmSh{0%{background-position:150% 0}100%{background-position:-150% 0}}@keyframes wmB{0%,100%{opacity:.35}50%{opacity:1}}@keyframes wmG{0%,100%{text-shadow:0 0 3px rgba(0,0,0,.9)}50%{text-shadow:0 0 16px var(--c,#fff),0 0 3px #000}}@keyframes wmF{0%{opacity:0}8%{opacity:1}70%{opacity:1}85%,100%{opacity:0}}";
+    document.head.appendChild(st);
+  }
+  function kpWmBuild(cfg) {
+    kpWmStyle();
+    const t = String(cfg.text || "KP LIVE").slice(0, 30), a = KP_WM_ANIMS.some((x) => x[0] === cfg.anim) ? cfg.anim : "letters";
+    const T = Math.max(3, Math.min(30, Number(cfg.cycle) || 8));
+    const corner = ["tl", "tr", "bl", "br"].includes(cfg.corner) ? cfg.corner : "tr";
+    const el = document.createElement("div");
+    el.className = "kpwm kpwm-" + corner + " kpwm-a-" + a;
+    el.style.setProperty("--s", Math.max(10, Math.min(60, Number(cfg.size) || 22)) + "px");
+    el.style.setProperty("--o", String(Math.max(0.15, Math.min(1, (Number(cfg.opacity) || 85) / 100))));
+    el.style.setProperty("--c", /^#[0-9a-f]{3,8}$/i.test(cfg.color || "") ? cfg.color : "#ffffff");
+    el.style.setProperty("--T", T + "s");
+    if (cfg.dot !== false) {
+      const d = document.createElement("span");
+      d.className = "wd";
+      el.appendChild(d);
+    }
+    const w = document.createElement("span");
+    w.className = "wt";
+    if (a === "letters" || a === "pop" || a === "slide") {
+      Array.from(t).forEach((ch, i) => {
+        const s = document.createElement("span");
+        s.className = "wc";
+        s.textContent = ch;
+        s.style.animationDelay = i * 0.28 + "s";
+        w.appendChild(s);
+      });
+    } else w.textContent = t;
+    el.appendChild(w);
+    return el;
+  }
+  function kpWmApply() {
+    try {
+      const st = document.getElementById("videoStage");
+      if (!st) return;
+      const old = st.querySelector(".kpwm");
+      if (old) old.remove();
+      const cfg = siteSettings && siteSettings.watermark;
+      if (!cfg || cfg.enabled === false) return;
+      st.appendChild(kpWmBuild(cfg));
+    } catch (_e) {
+    }
+  }
   let channels = [], activeId = null, hls = null, mpegtsPlayer = null, sourceIndex = 0, attempted = /* @__PURE__ */ new Set(), failedIndices = /* @__PURE__ */ new Set(), lastChannel = null, videoZoom = 1, screenFit = "contain", db = null, trendingItems = [], siteSettings = {}, managedCategories = [], notificationItems = [], autoMutedStart = false;
 
   const kpMovieProgressKey = "kp-movie-progress-v1";
@@ -6897,6 +6947,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         if (settingRes && !settingRes.error) {
           siteSettings = ((_a2 = settingRes.data) == null ? void 0 : _a2.settings) || {};
           heroFresh = true;
+          kpWmApply();
         }
         if (catRes && !catRes.error && Array.isArray(catRes.data)) {
           managedCategories = catRes.data;
