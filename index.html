@@ -3830,6 +3830,17 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     el.appendChild(w);
     return el;
   }
+  async function kpFetchAll(build) {
+    const out = [];
+    for (let from = 0; from < 50000; from += 1000) {
+      const r = await build().range(from, from + 999);
+      if (r.error) return { data: null, error: r.error };
+      const d = r.data || [];
+      out.push(...d);
+      if (d.length < 1000) break;
+    }
+    return { data: out, error: null };
+  }
   function kpWmApply() {
     try {
       const st = document.getElementById("videoStage");
@@ -6902,9 +6913,9 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
         const settingTask = timeout(client.from("kp_site_settings").select("settings").eq("id", 1).maybeSingle(), 5e3).catch(() => null);
         const categoryTask = timeout(client.from("kp_categories").select("*").order("sort_order"), 5e3).catch(() => null);
         const noticeTask = timeout(client.from("kp_notifications").select("*").eq("is_active", true).order("sort_order"), 5e3).catch(() => null);
-        let channelRes = await timeout(client.from("kp_channels").select("*").eq("is_active", true).order("sort_order").order("id"), 6500).catch((error2) => ({ data: null, error: error2 }));
+        let channelRes = await timeout(kpFetchAll(() => client.from("kp_channels").select("*").eq("is_active", true).order("sort_order").order("id")), 9e3).catch((error2) => ({ data: null, error: error2 }));
         if (!channelRes || channelRes.error) {
-          channelRes = await timeout(client.from("kp_channels").select("*").eq("is_active", true).order("sort_order").order("id"), 9e3).catch((error2) => ({ data: null, error: error2 }));
+          channelRes = await timeout(kpFetchAll(() => client.from("kp_channels").select("*").eq("is_active", true).order("sort_order").order("id")), 14e3).catch((error2) => ({ data: null, error: error2 }));
         }
         const { data, error } = channelRes || { data: null, error: Error("Channel query timed out") };
         const catRes0 = await categoryTask;
