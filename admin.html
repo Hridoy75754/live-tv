@@ -1200,9 +1200,20 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if (error) throw error;
     return !!data;
   }
+  async function kpFetchAll(build) {
+    const out = [];
+    for (let from = 0; from < 50000; from += 1000) {
+      const r = await build().range(from, from + 999);
+      if (r.error) return { data: null, error: r.error };
+      const d = r.data || [];
+      out.push(...d);
+      if (d.length < 1000) break;
+    }
+    return { data: out, error: null };
+  }
   async function loadAll() {
     var _a2;
-    const [ch, cat, tr, no, se] = await Promise.all([db.from("kp_channels").select("*").order("sort_order").order("name"), db.from("kp_categories").select("*").order("sort_order"), db.from("kp_trending_channels").select("*").order("sort_order"), db.from("kp_notifications").select("*").order("sort_order"), db.from("kp_site_settings").select("settings").eq("id", 1).maybeSingle()]);
+    const [ch, cat, tr, no, se] = await Promise.all([kpFetchAll(() => db.from("kp_channels").select("*").order("sort_order").order("name").order("id")), db.from("kp_categories").select("*").order("sort_order"), db.from("kp_trending_channels").select("*").order("sort_order"), db.from("kp_notifications").select("*").order("sort_order"), db.from("kp_site_settings").select("settings").eq("id", 1).maybeSingle()]);
     for (const x of [ch, cat, tr, no, se]) if (x.error) throw x.error;
     channels = ch.data || [];
     categories = cat.data || [];
