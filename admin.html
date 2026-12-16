@@ -1006,7 +1006,7 @@ html.kp-pfs-on body{overflow:hidden!important}
 <div class="panel"><h2>Your banners</h2><div class="muted">The order below is the order they appear on the homepage. Use ↑ ↓ to change it.</div><div id="heroList"></div></div></section>
 <section class="section" id="page-player"><div class="panel"><h2>Player Settings</h2><label class="check"><input type="checkbox" id="playerAutoplay"> Attempt autoplay on first visit</label><label class="check"><input type="checkbox" id="playerSound"> Attempt autoplay with sound first</label><label>Default volume (0–100)</label><input type="number" min="0" max="100" id="playerVolume" value="100"><label class="check"><input type="checkbox" id="playerTapToggle"> Enable tap on video to Play / Stop</label><div class="toolbar"><button class="primary" id="savePlayer">Save Player Settings</button></div><p class="muted">Browsers may block autoplay, especially with sound. These options request playback but cannot override browser policy.</p></div></section>
 <section class="section" id="page-design"><div class="panel"><h2>Design & Layout</h2><label>Accent color</label><input type="color" id="accentColor" value="#f04444"><label>Theme Mode</label><select id="themeBehavior"><option value="auto">Auto Random — change on each visit</option><option value="manual">Manual — use selected theme</option></select><label>Premium Theme Template</label><select id="themeMode"><option value="netflix-dark">Netflix Dark</option><option value="neon-cinema">Neon Cinema</option><option value="sports-arena">Sports Arena</option><option value="glass-edition">Glass Edition</option><option value="luxury-gold">Luxury Gold</option><option value="cyberpunk-neon">Cyberpunk Neon</option><option value="minimal-clean">Minimal Clean</option><option value="bollywood-cinema">Bollywood Cinema</option><option value="newsroom-pro">Newsroom Pro</option><option value="retro-tv">Retro TV</option><option value="ocean-blue">Ocean Blue</option><option value="midnight-purple">Midnight Purple</option><option value="emerald-luxe">Emerald Luxe</option><option value="crimson-premium">Crimson Premium</option><option value="cinema-noir">Cinema Noir</option><option value="royal-violet">Royal Violet</option></select><label>Channels per row on desktop</label><select id="desktopCols"><option>4</option><option selected>5</option><option>6</option></select><label>Channels per row on mobile</label><select id="mobileCols"><option>2</option><option selected>3</option><option>4</option></select><div class="toolbar"><button class="primary" id="saveDesign">Save Design Settings</button></div></div></section>
-<section class="section" id="page-watermark"><div class="panel"><h2>Player Watermark</h2><div class="muted">Animated name shown on top of every channel and movie (website, mobile app and TV app). Change anything, watch the preview, then press Save.</div><div id="wmPrev" style="position:relative;height:150px;margin:12px 0;border-radius:10px;background:linear-gradient(135deg,#1b2735,#090a0f);overflow:hidden"></div><div class="toolbar"><button id="wmReplay" type="button">▶ Replay animation</button></div><label class="check"><input id="wmEnabled" type="checkbox" checked> Show watermark</label><label>Text</label><input id="wmText" maxlength="30" value="KP LIVE"><label>Corner</label><select id="wmCorner"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select><label>Animation</label><select id="wmAnim"></select><label>Size: <b id="wmSizeV">22</b> px</label><input id="wmSize" type="range" min="12" max="48" value="22"><label>Opacity: <b id="wmOpV">85</b>%</label><input id="wmOp" type="range" min="20" max="100" value="85"><label>Repeat every: <b id="wmCycV">8</b> seconds (letter animations)</label><input id="wmCyc" type="range" min="4" max="20" value="8"><label>Colour</label><input id="wmColor" type="color" value="#ffffff"><label class="check"><input id="wmDot" type="checkbox" checked> Show red live dot</label><div class="toolbar"><button class="primary" id="saveWm" type="button">Save Watermark</button></div></div></section><section class="section" id="page-navigation"><div class="panel"><h2>Navigation & Footer</h2><label class="check"><input id="navSearch" type="checkbox" checked> Show search</label><label class="check"><input id="navCategory" type="checkbox" checked> Show category selector</label><label>Footer text</label><input id="footerText"><label>Admin link label</label><input id="adminLinkText" value="Admin"><label class="check"><input id="showAdminLink" type="checkbox"> Show Admin link on public website (OFF = hidden from visitors)</label><label>Social media links</label><div class="muted">Paste only the link next to each name and press Save. Empty = not shown on the website.</div><div id="socialPresets"></div><label>Other links (optional, one per line: Icon | Label | URL)</label><textarea id="socialLinksInput" rows="3" placeholder="🌐 | My site | https://example.com"></textarea><div class="toolbar"><button class="primary" id="saveNavigation">Save Navigation & Footer</button></div></div></section>
+<section class="section" id="page-watermark"><div class="panel"><h2>Player Watermark</h2><div class="muted">Animated name shown on top of every channel and movie (website, mobile app and TV app). Change anything, watch the preview, then press Save.</div><div id="wmPrev" style="position:relative;height:150px;margin:12px 0;border-radius:10px;background:linear-gradient(135deg,#1b2735,#090a0f);overflow:hidden"></div><div class="toolbar"><button id="wmReplay" type="button">▶ Replay animation</button></div><label class="check"><input id="wmEnabled" type="checkbox" checked> Show watermark</label><label>Text</label><input id="wmText" maxlength="30" value="KP LIVE"><label>Corner</label><select id="wmCorner"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select><label>Animation</label><select id="wmAnim"></select><label>Size: <b id="wmSizeV">22</b> px</label><input id="wmSize" type="range" min="12" max="48" value="22"><label>Opacity: <b id="wmOpV">85</b>%</label><input id="wmOp" type="range" min="20" max="100" value="85"><label>Repeat every: <b id="wmCycV">8</b> seconds (letter animations)</label><input id="wmCyc" type="range" min="4" max="20" value="8"><label>Colour</label><input id="wmColor" type="color" value="#ffffff"><label class="check"><input id="wmDot" type="checkbox" checked> Show red live dot</label><div class="toolbar"><button class="primary" id="saveWm" type="button">Save Watermark</button></div></div><div class="panel" style="margin-top:14px"><h2>Header Title Animation</h2><div class="muted">Animates the site name at the very top of the website (for example "KP Live TV"). Pick any style, check the preview, then Save.</div><div id="ttPrev" style="font:900 30px system-ui;color:#fff;padding:26px 14px;margin:12px 0;border-radius:10px;background:linear-gradient(135deg,#1b2735,#090a0f)">KP Live TV</div><label class="check"><input id="ttEnabled" type="checkbox"> Animate header title</label><label>Animation</label><select id="ttAnim"></select><label>Repeat every: <b id="ttCycV">8</b> seconds (letter animations)</label><input id="ttCyc" type="range" min="4" max="20" value="8"><label class="check"><input id="ttUseColor" type="checkbox"> Custom colour (otherwise the current title colour is used)</label><input id="ttColor" type="color" value="#ffffff"><div class="toolbar"><button type="button" id="ttReplay">▶ Replay animation</button><button class="primary" id="saveTt" type="button">Save Header Animation</button></div></div></section><section class="section" id="page-navigation"><div class="panel"><h2>Navigation & Footer</h2><label class="check"><input id="navSearch" type="checkbox" checked> Show search</label><label class="check"><input id="navCategory" type="checkbox" checked> Show category selector</label><label>Footer text</label><input id="footerText"><label>Admin link label</label><input id="adminLinkText" value="Admin"><label class="check"><input id="showAdminLink" type="checkbox"> Show Admin link on public website (OFF = hidden from visitors)</label><label>Social media links</label><div class="muted">Paste only the link next to each name and press Save. Empty = not shown on the website.</div><div id="socialPresets"></div><label>Other links (optional, one per line: Icon | Label | URL)</label><textarea id="socialLinksInput" rows="3" placeholder="🌐 | My site | https://example.com"></textarea><div class="toolbar"><button class="primary" id="saveNavigation">Save Navigation & Footer</button></div></div></section>
 <section class="section" id="page-health"><div class="panel"><h2>Channel Health Scan</h2><p class="muted">Tests every link of the chosen channels (active, inactive or both) in this browser with the real player (direct, then Cloudflare proxy, then Render as the last resort). Keep this tab open while it runs. The last result is saved in this browser.</p><div class="toolbar"><select id="scanCat" style="width:auto" title="Which category to scan"><option value="">All categories</option></select><select id="scanScope" style="width:auto"><option value="all" selected>Active + inactive channels</option><option value="active">Only active channels</option><option value="inactive">Only inactive channels</option></select><button id="scanAll" class="primary">New scan</button><button id="scanContinue">Continue scan</button><button id="scanRetry">Rescan failed</button><button id="scanStop" class="hidden">Stop scan</button><button id="scanCopy">Copy list</button></div><div id="scanProg" class="status hidden" style="white-space:pre-wrap"></div><div id="scanBody"></div></div></section><section class="section" id="page-notifications"><div class="panel"><h2>Notifications</h2><label>Notification title</label><input id="noticeTitle" placeholder="Live match starting soon"><label>Message</label><textarea id="noticeMessage" rows="3"></textarea><div class="muted">The message runs as moving text (right to left) on the homepage.</div><label>Optional link URL</label><input id="noticeUrl" type="url" placeholder="https://..."><label>Display order</label><input id="noticeOrder" type="number" value="0"><label class="check"><input id="noticeActive" type="checkbox" checked> Publish notification</label><div class="toolbar"><button class="primary" id="saveNotice">Save notification</button><button id="clearNotice">Clear</button></div><div id="noticeList"></div></div></section>
 <section class="section" id="page-playlist"><div class="panel"><h2>Playlist Browser</h2><p class="muted">Load an M3U / M3U8 playlist, test channels one by one, then add the working ones to a category.</p><label>Playlist URL</label><input id="plUrl" placeholder="https://example.com/list.m3u"><div class="toolbar"><button class="primary" id="plLoad">Load playlist</button><label style="margin:0">or choose a file: <input type="file" id="plFile" accept=".m3u,.m3u8,text/plain,audio/x-mpegurl"></label></div><hr><label>Or paste the full playlist text here</label><textarea id="plPaste" rows="8" placeholder="#EXTM3U&#10;#EXTINF:-1 group-title=&quot;Sports&quot;,T Sports&#10;http://example.com/live/1.m3u8&#10;&#10;(You can also paste lines like:  Channel name, http://link  or just links)"></textarea><div class="toolbar"><button class="primary" id="plLoadPaste">Load pasted playlist</button><button type="button" id="plPasteClear">Clear box</button></div><div id="plMsg" class="status hidden"></div><div class="toolbar" id="plAfter"></div></div>
 <div class="panel"><h2>Playlist Folder Manager</h2><p class="muted">Manage folders already imported into channel records. Rename or move updates every channel in that folder; delete removes only the folder assignment, not channels or stream links.</p><div class="toolbar"><select id="folderCategory" aria-label="Category"></select><select id="folderSelect" aria-label="Folder"></select><input id="folderRename" placeholder="New folder name" style="flex:1;min-width:150px"><button id="folderRenameBtn">Rename</button><button id="folderMoveBtn">Move category</button><button id="folderClearBtn" class="danger">Remove folder label</button></div><div id="folderManagerMsg" class="status hidden"></div><div id="folderManagerList"></div></div>
@@ -1144,6 +1144,67 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     $(id).addEventListener("change", wmPreview);
   });
   $("wmReplay").onclick = wmPreview;
+  function kpTitleFill(el, cfg) {
+    kpWmStyle();
+    if (!el.dataset.t) el.dataset.t = el.textContent;
+    const t = el.dataset.t;
+    el.className = "";
+    el.textContent = t;
+    if (!cfg || cfg.enabled === false || !KP_WM_ANIMS.some((x) => x[0] === cfg.anim) || cfg.anim === "static") return;
+    const a = cfg.anim;
+    el.classList.add("kpwm-a-" + a);
+    el.style.setProperty("--T", Math.max(3, Math.min(30, Number(cfg.cycle) || 8)) + "s");
+    el.style.setProperty("--c", /^#[0-9a-f]{3,8}$/i.test(cfg.color || "") ? cfg.color : getComputedStyle(el).color);
+    el.textContent = "";
+    const w = document.createElement("span");
+    w.className = "wt";
+    if (a === "letters" || a === "pop" || a === "slide") {
+      Array.from(t).forEach((ch, i) => {
+        const s = document.createElement("span");
+        s.className = "wc";
+        s.textContent = ch;
+        s.style.animationDelay = i * 0.28 + "s";
+        w.appendChild(s);
+      });
+    } else w.textContent = t;
+    el.appendChild(w);
+  }
+  function ttCfg() {
+    return { enabled: $("ttEnabled").checked, anim: $("ttAnim").value, cycle: Number($("ttCyc").value), color: $("ttUseColor").checked ? $("ttColor").value : "" };
+  }
+  function ttPreview() {
+    $("ttCycV").textContent = $("ttCyc").value;
+    const el = $("ttPrev");
+    el.removeAttribute("data-t");
+    el.textContent = "KP Live TV";
+    const c = ttCfg();
+    c.enabled = true;
+    kpTitleFill(el, c);
+  }
+  function ttFill() {
+    const sel = $("ttAnim");
+    if (!sel.options.length) KP_WM_ANIMS.forEach((x) => sel.appendChild(new Option(x[1], x[0])));
+    const w = settings.title_anim || {};
+    $("ttEnabled").checked = w.enabled === true;
+    sel.value = w.anim || "letters";
+    $("ttCyc").value = w.cycle || 8;
+    $("ttUseColor").checked = !!w.color;
+    $("ttColor").value = w.color || "#ffffff";
+    ttPreview();
+  }
+  ["ttEnabled", "ttAnim", "ttCyc", "ttUseColor", "ttColor"].forEach((id) => {
+    $(id).addEventListener("input", ttPreview);
+    $(id).addEventListener("change", ttPreview);
+  });
+  $("ttReplay").onclick = ttPreview;
+  $("saveTt").onclick = async () => {
+    settings.title_anim = ttCfg();
+    try {
+      await saveSettings();
+    } catch (e) {
+      msg($("globalMsg"), e.message);
+    }
+  };
   $("saveWm").onclick = async () => {
     settings.watermark = wmCfg();
     try {
@@ -2015,6 +2076,10 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     if ($("healthInterval")) $("healthInterval").value = String(hm.interval_minutes || 5);
     try {
       wmFill();
+    } catch (_e) {
+    }
+    try {
+      ttFill();
     } catch (_e) {
     }
   }
