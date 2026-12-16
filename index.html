@@ -3841,6 +3841,38 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
     return { data: out, error: null };
   }
+  function kpTitleFill(el, cfg) {
+    kpWmStyle();
+    if (!el.dataset.t) el.dataset.t = el.textContent;
+    const t = el.dataset.t;
+    el.className = "";
+    el.textContent = t;
+    if (!cfg || cfg.enabled === false || !KP_WM_ANIMS.some((x) => x[0] === cfg.anim) || cfg.anim === "static") return;
+    const a = cfg.anim;
+    el.classList.add("kpwm-a-" + a);
+    el.style.setProperty("--T", Math.max(3, Math.min(30, Number(cfg.cycle) || 8)) + "s");
+    el.style.setProperty("--c", /^#[0-9a-f]{3,8}$/i.test(cfg.color || "") ? cfg.color : getComputedStyle(el).color);
+    el.textContent = "";
+    const w = document.createElement("span");
+    w.className = "wt";
+    if (a === "letters" || a === "pop" || a === "slide") {
+      Array.from(t).forEach((ch, i) => {
+        const s = document.createElement("span");
+        s.className = "wc";
+        s.textContent = ch;
+        s.style.animationDelay = i * 0.28 + "s";
+        w.appendChild(s);
+      });
+    } else w.textContent = t;
+    el.appendChild(w);
+  }
+  function kpTitleApply() {
+    try {
+      const el = $("siteBrandTitle");
+      if (el) kpTitleFill(el, siteSettings && siteSettings.title_anim);
+    } catch (_e) {
+    }
+  }
   function kpWmApply() {
     try {
       const st = document.getElementById("videoStage");
@@ -7015,7 +7047,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       if (appleIcon) appleIcon.href = faviconUrl;
     }
     const brand = $("siteBrandTitle");
-    if (brand) brand.textContent = siteTitle;
+    if (brand) {
+      brand.textContent = siteTitle;
+      brand.removeAttribute("data-t");
+      kpTitleApply();
+    }
     kpApplyPwaBrand(siteTitle, faviconUrl);
     try {
       localStorage.setItem(PWA_BRAND_CACHE, JSON.stringify({ title: siteTitle, icon: faviconUrl }));
