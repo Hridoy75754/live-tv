@@ -1864,16 +1864,33 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       others.forEach((n) => {
         const o = document.createElement("option");
         o.value = n;
-        o.textContent = n;
+        o.textContent = "Move to: " + n;
         sel.appendChild(o);
       });
+      const od = document.createElement("option");
+      od.value = "__DEL__";
+      od.textContent = "\u{1F5D1} Delete all " + row.n + " channel(s) too";
+      sel.appendChild(od);
+      sel.onchange = () => {
+        ok.textContent = sel.value === "__DEL__" ? "Delete channels & category" : "Move channels & delete";
+      };
       p.appendChild(sel);
     }
     const ok = document.createElement("button");
     ok.className = "danger";
     ok.textContent = row.n ? "Move channels & delete" : "Delete";
     ok.onclick = async () => {
-      if (row.n) {
+      const wipe = !!(row.n && sel.value === "__DEL__");
+      if (wipe) {
+        if (!confirm('Permanently delete ALL ' + row.n + ' channel(s) in "' + row.name + '" and the category itself? This cannot be undone.')) return;
+        const ids = channels.filter((c) => (c.category || "Other") === row.name).map((c) => c.id);
+        for (let i = 0; i < ids.length; i += 150) {
+          const tt = await db.from("kp_trending_channels").delete().in("channel_id", ids.slice(i, i + 150));
+          if (tt.error) return msg($("globalMsg"), "Could not remove Trending references: " + tt.error.message);
+        }
+        const r = await db.from("kp_channels").delete().eq("category", row.name);
+        if (r.error) return msg($("globalMsg"), "Could not delete channels: " + r.error.message);
+      } else if (row.n) {
         const r = await db.from("kp_channels").update({ category: sel.value, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("category", row.name);
         if (r.error) return msg($("globalMsg"), "Could not move channels: " + r.error.message);
       }
@@ -1883,7 +1900,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }
       if (catEditId === row.id) resetCategoryForm();
       await loadAll();
-      msg($("globalMsg"), "Category deleted" + (row.n ? ' and channels moved to "' + sel.value + '".' : "."), true);
+      msg($("globalMsg"), "Category deleted" + (wipe ? " with all its channels." : row.n ? ' and channels moved to "' + sel.value + '".' : "."), true);
     };
     const no = document.createElement("button");
     no.textContent = "Cancel";
@@ -1904,6 +1921,47 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       r.innerHTML = '<div class="search-empty">No categories yet. Add one above.</div>';
       return;
     }
+    const bulk = document.createElement("div");
+    bulk.style.cssText = "padding:10px;margin-bottom:8px;border:1px dashed #ef4444;border-radius:8px";
+    const total = [...counts.values()].reduce((a, b) => a + b, 0);
+    const bt = document.createElement("div");
+    bt.textContent = "All categories: " + total + " channel(s) in total";
+    const bsel = document.createElement("select");
+    const bo0 = document.createElement("option");
+    bo0.value = "__DEL__";
+    bo0.textContent = "\u{1F5D1} Delete ALL channels of ALL categories";
+    bsel.appendChild(bo0);
+    [...new Set(["Other", ...categories.map((c) => c.name)])].forEach((n) => {
+      const o = document.createElement("option");
+      o.value = n;
+      o.textContent = "Move ALL channels to: " + n;
+      bsel.appendChild(o);
+    });
+    const bgo = document.createElement("button");
+    bgo.className = "danger";
+    bgo.textContent = "Apply to all channels";
+    bgo.onclick = async () => {
+      if (!total) return msg($("globalMsg"), "There are no channels.");
+      const del = bsel.value === "__DEL__";
+      if (del) {
+        if (prompt("This will permanently delete ALL " + total + " channels in ALL categories (categories stay). Type DELETE to confirm:") !== "DELETE") return;
+        const tt = await db.from("kp_trending_channels").delete().not("channel_id", "is", null);
+        if (tt.error) return msg($("globalMsg"), "Could not remove Trending references: " + tt.error.message);
+        const r = await db.from("kp_channels").delete().not("id", "is", null);
+        if (r.error) return msg($("globalMsg"), "Could not delete: " + r.error.message);
+      } else {
+        if (!confirm("Move ALL " + total + " channels to \"" + bsel.value + "\"?")) return;
+        const r = await db.from("kp_channels").update({ category: bsel.value, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).not("id", "is", null);
+        if (r.error) return msg($("globalMsg"), "Could not move: " + r.error.message);
+      }
+      await loadAll();
+      msg($("globalMsg"), del ? "All channels deleted." : 'All channels moved to "' + bsel.value + '".', true);
+    };
+    const bbar = document.createElement("div");
+    bbar.className = "toolbar";
+    bbar.append(bsel, bgo);
+    bulk.append(bt, bbar);
+    r.appendChild(bulk);
     rows.forEach((row) => {
       const d = document.createElement("div");
       d.className = "item";
