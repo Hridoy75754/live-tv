@@ -3886,6 +3886,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
   }
   let channels = [], activeId = null, hls = null, mpegtsPlayer = null, sourceIndex = 0, attempted = /* @__PURE__ */ new Set(), failedIndices = /* @__PURE__ */ new Set(), lastChannel = null, videoZoom = 1, screenFit = "contain", db = null, trendingItems = [], siteSettings = {}, managedCategories = [], notificationItems = [], autoMutedStart = false;
+  let kpWant = false, kpProg = Date.now(), kpLastT = -1, kpRetryAt = 0, kpRetryN = 0, kpInput = 0, kpUserPause = false, kpNetOff = false, kpPlayedId = null;
 
   const kpMovieProgressKey = "kp-movie-progress-v1";
   const kpFmtTime = (n) => { n = Math.max(0, Math.floor(Number(n)||0)); const h=Math.floor(n/3600), m=Math.floor(n%3600/60), sec=n%60; return h ? String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0") : String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0"); };
@@ -4707,6 +4708,7 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     root.appendChild(rail);
   }
   function stop() {
+    kpWant = false;
     playbackToken++;
     clearTimeout(stallTimer);
     activeSourceFail = null;
@@ -4815,6 +4817,8 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     stop();
     playbackToken++;
     lastChannel = channel;
+    kpWant = true;
+    kpProg = Date.now();
     if (window.__kpResumeMovie && String(window.__kpResumeMovie.id) === String(channel.id) && kpIsMovie(channel)) {
       const resumeAt = Number(window.__kpResumeMovie.position)||0; window.__kpResumeMovie = null;
       const onMeta = () => { video.removeEventListener("loadedmetadata", onMeta); if (resumeAt > 5 && isFinite(video.duration) && resumeAt < video.duration-10) { try { video.currentTime = resumeAt; } catch(e) {} } };
@@ -6274,6 +6278,68 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
       }
     }
   });
+  (function kpAutoReconnect() {
+    ["pointerdown", "keydown", "touchstart"].forEach((e) => document.addEventListener(e, () => {
+      kpInput = Date.now();
+    }, true));
+    video.addEventListener("pause", () => {
+      if (Date.now() - kpInput < 800 && kpWant) kpUserPause = true;
+    });
+    video.addEventListener("playing", () => {
+      kpUserPause = false;
+      kpRetryN = 0;
+      kpProg = Date.now();
+      kpPlayedId = lastChannel ? lastChannel.id : null;
+    });
+    function retry(why) {
+      if (!kpWant || kpUserPause || !lastChannel || document.hidden || kpPlayedId !== lastChannel.id) return;
+      const now = Date.now();
+      if (now < kpRetryAt) return;
+      kpRetryN++;
+      kpRetryAt = now + Math.min(40e3, 6e3 * kpRetryN);
+      kpProg = now;
+      const start = kpIsMovie(lastChannel) && isFinite(video.currentTime) ? Math.max(0, video.currentTime - 2) : 0;
+      $("playState").textContent = "Reconnecting\u2026";
+      try {
+        play(lastChannel, start);
+      } catch (_e) {
+      }
+    }
+    setInterval(() => {
+      if (!kpWant || kpUserPause) return;
+      if (!navigator.onLine) {
+        if (!kpNetOff) {
+          kpNetOff = true;
+          $("playState").textContent = "No internet \u2013 will reconnect automatically";
+        }
+        return;
+      }
+      const t = video.currentTime;
+      if (!video.paused && t !== kpLastT && video.readyState >= 2) {
+        kpLastT = t;
+        kpProg = Date.now();
+        return;
+      }
+      kpLastT = t;
+      if (Date.now() - kpProg > 18e3) retry("dead");
+    }, 3e3);
+    window.addEventListener("online", () => {
+      kpNetOff = false;
+      kpRetryAt = 0;
+      kpRetryN = 0;
+      if (kpWant && !kpUserPause && (video.paused || Date.now() - kpProg > 3e3)) setTimeout(() => retry("online"), 800);
+    });
+    window.addEventListener("offline", () => {
+      kpNetOff = true;
+      if (kpWant) $("playState").textContent = "No internet \u2013 will reconnect automatically";
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && kpWant && !kpUserPause && (video.paused || video.readyState < 3)) {
+        kpRetryAt = 0;
+        retry("visible");
+      }
+    });
+  })();
   video.addEventListener("playing", () => $("playState").textContent = "Playing live");
   video.addEventListener("stalled", () => $("playState").textContent = "Stream stalled");
   $("stopBtn").addEventListener("click", stop);
