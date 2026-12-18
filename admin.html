@@ -1554,7 +1554,18 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     $("geoIn").value = c.IN || "";
     $("geoOther").value = c.OTHER || "";
   }
+  const kpSnMemo = /* @__PURE__ */ new Map();
   function searchNorm(v) {
+    const k = String(v || "");
+    let r = kpSnMemo.get(k);
+    if (r === void 0) {
+      r = searchNorm0(k);
+      if (kpSnMemo.size > 30000) kpSnMemo.clear();
+      kpSnMemo.set(k, r);
+    }
+    return r;
+  }
+  function searchNorm0(v) {
     return String(v || "").toLocaleLowerCase("bn").normalize("NFKC").replace(/[\u200c\u200d]/g, "").replace(/সময়|সময়/g, "somoy").replace(/নিউজ/g, "news").replace(/বাংলা/g, "bangla").replace(/টিভি/g, "tv").replace(/[^a-z0-9\u0980-\u09ff]+/g, " ").trim().replace(/\s+/g, " ");
   }
   function editDist(a, b) {
@@ -1688,7 +1699,11 @@ var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
     }
   });
   $("cancelChannel").onclick = () => $("channelEditor").classList.add("hidden");
-  $("channelSearch").oninput = renderChannels;
+  let kpChT = null;
+  $("channelSearch").oninput = () => {
+    clearTimeout(kpChT);
+    kpChT = setTimeout(renderChannels, 180);
+  };
   $("editCategoryFilter").onchange = renderChannels;
   async function uploadChannelLogo(file, channelId) {
     if (!file) return "";
